@@ -1,0 +1,69 @@
+{{- $pages := .pages -}}
+{{- $paginator := .paginator -}}
+{{- $moreURL := .moreURL | default "" -}}
+<div class="posts">
+  {{ range $pages }}
+    <article class="post on-list">
+      <h1 class="post-title"><a href="{{ .Permalink }}">{{ .Title | markdownify }}</a></h1>
+      <div class="post-meta">
+        {{ if .Date }}
+          <time class="post-date" datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">
+            {{ .Date.Format ($.Site.Params.DateFormatList | default "Jan 02, 2006") }}
+          </time>
+
+          {{ if $.Site.Params.LastModDisplay }}
+            {{ partial "lastmod.html" . }}
+          {{ end }}
+        {{ end }}
+
+        {{ with .Params.Author }}
+          <span class="post-author">— {{ $.Site.Params.WrittenBy | default "Written by" }} {{ . }}</span>
+        {{ end }}
+
+        {{ if $.Site.Params.ShowReadingTime }}
+          <span class="post-read-time">— {{ .ReadingTime }} {{ $.Site.Params.MinuteReadingTime | default "min read" }}</span>
+        {{ end }}
+      </div>
+
+      {{ if .Params.tags }}
+        <span class="post-tags">
+          {{ range .Params.tags }}
+            <a href="{{ (urlize (printf "tags/%s" . )) | absLangURL }}/">#{{ . }}</a>&nbsp;
+          {{ end }}
+        </span>
+      {{ end }}
+
+      {{ if .Params.Cover }}
+        {{ partial "postcover.html" . }}
+      {{ end }}
+
+      <div class="post-content">
+        {{ with .Description }}
+          {{ . | markdownify }}
+        {{ else }}
+          {{ if .Truncated }}
+            {{ .Summary }}
+          {{ end }}
+        {{ end }}
+      </div>
+      {{ if not .Params.hideReadMore }}
+        <div><a class="read-more button" href="{{ .RelPermalink }}">{{ $.Site.Params.ReadMore | default "Read more" }} →</a></div>
+      {{ end }}
+    </article>
+  {{ end }}
+
+  {{- if $paginator -}}
+    {{ partial "pagination.html" .context }}
+  {{- else if $moreURL -}}
+    <div class="pagination">
+      <div class="pagination__buttons">
+        <span class="button next">
+          <a href="{{ $moreURL }}">
+            <span class="button__text">{{ $.Site.Params.OlderPosts | default "Older posts" }}</span>
+            <span class="button__icon">→</span>
+          </a>
+        </span>
+      </div>
+    </div>
+  {{- end -}}
+</div>

@@ -2,7 +2,8 @@ baseURL: "https://amit-bhandari.github.io/photos/"
 locale: "en-us"
 title: "Amit Bhandari"
 theme: ["hello-friend"]
-pagerSize: 10
+pagination:
+  pagerSize: 10
 params:
   contentTypeName: "posts"
   defaultTheme: "dark"

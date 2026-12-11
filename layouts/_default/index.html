@@ -1,0 +1,24 @@
+{{ define "main" }}
+  {{- $paginator := .Paginator -}}
+  {{- $isFirstPage := eq $paginator.PageNumber 1 -}}
+
+  {{- if .Content -}}
+    <div class="index-content {{ if .Params.framed -}}framed{{- end -}}">
+      {{ .Content }}
+    </div>
+  {{- end -}}
+
+  {{- if $isFirstPage -}}
+    {{- $allPortraits := where .Site.RegularPages "Section" "portraits" -}}
+    <div class="tab-panels" data-tab-panels>
+      <div class="tab-panel" id="panel-landscape" role="tabpanel" aria-labelledby="tab-landscape" data-panel="landscape">
+        {{ partial "landscape-feed.html" (dict "context" . "Site" .Site "pages" $paginator.Pages "paginator" $paginator) }}
+      </div>
+      <div class="tab-panel" id="panel-portrait" role="tabpanel" aria-labelledby="tab-portrait" data-panel="portrait" hidden>
+        {{ partial "portrait-honeycomb.html" (dict "context" . "Site" .Site "pages" $allPortraits) }}
+      </div>
+    </div>
+  {{- else -}}
+    {{ partial "landscape-feed.html" (dict "context" . "Site" .Site "pages" $paginator.Pages "paginator" $paginator) }}
+  {{- end -}}
+{{ end }}

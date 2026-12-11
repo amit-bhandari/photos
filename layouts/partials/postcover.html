@@ -1,0 +1,12 @@
+<figure class="post-cover">
+  {{- $cover := strings.TrimPrefix "/" .Params.cover -}}
+  {{ if .Params.useRelativeCover }}
+    <img src="{{ printf "%s%s" .Permalink $cover }}" alt="{{ .Params.coverAlt | plainify | default .Title }}" loading="lazy" decoding="async" />
+  {{ else }}
+    <img src="{{ .Params.cover | absURL }}" alt="{{ .Params.coverAlt | plainify | default .Title }}" loading="lazy" decoding="async" />
+  {{ end }}
+
+  {{ if .Params.coverCaption }}
+    <figcaption class="center">{{ .Params.coverCaption | markdownify }}</figcaption>
+  {{ end }}
+</figure>

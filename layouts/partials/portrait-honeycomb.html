@@ -1,0 +1,88 @@
+{{- $pages := .pages -}}
+
+<section class="portraits-page portraits-page--hive" aria-label="Portrait gallery">
+  <h1 class="sr-only">Portraits</h1>
+  {{- if gt (len $pages) 0 -}}
+    {{- $manifest := slice -}}
+    {{- range $pages -}}
+      {{- $imgSrc := "" -}}
+      {{- $p := . -}}
+      {{- with $p.Params.cover -}}
+        {{- $cleanCover := strings.TrimPrefix "/" . -}}
+        {{- $res := $p.Resources.Get $cleanCover -}}
+        {{- if and $res (eq $res.ResourceType "image") (ne $res.MediaType.SubType "svg") -}}
+          {{- $thumb := $res.Resize "640x q85" -}}
+          {{- $imgSrc = $thumb.RelPermalink -}}
+        {{- else if $res -}}
+          {{- $imgSrc = $res.RelPermalink -}}
+        {{- else if $p.Params.useRelativeCover -}}
+          {{- $imgSrc = printf "%s%s" $p.RelPermalink $cleanCover -}}
+        {{- else -}}
+          {{- $imgSrc = . | absURL -}}
+        {{- end -}}
+      {{- end -}}
+      {{- $dateStr := "" -}}
+      {{- $yearStr := "" -}}
+      {{- if $p.Date -}}
+        {{- $dateStr = $p.Date.Format ($.Site.Params.DateFormatList | default "Jan 02, 2006") -}}
+        {{- $yearStr = $p.Date.Format "2006" -}}
+      {{- end -}}
+      {{- $manifest = $manifest | append (dict
+        "t" ($p.Title | plainify | htmlUnescape)
+        "d" $dateStr
+        "y" $yearStr
+        "u" $p.RelPermalink
+        "i" $imgSrc
+        "p" ($p.Params.coverPosition | default "center 25%")
+      ) -}}
+    {{- end -}}
+
+    {{- $firstYear := "" -}}
+    {{- with (index $pages 0) -}}
+      {{- if .Date -}}
+        {{- $firstYear = .Date.Format "2006" -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- $json := replace ($manifest | jsonify) "<" `\u003c` -}}
+    {{- $json = replace $json ">" `\u003e` -}}
+    {{- $json = replace $json "&" `\u0026` -}}
+
+    <div
+      class="hive-viewport"
+      data-hive-viewport
+      tabindex="0"
+      role="region"
+      aria-label="Natural beehive portrait gallery — drag in any direction to explore"
+    >
+      <div class="hive-controls">
+        {{- if $firstYear -}}
+          <div class="hive-year" data-hive-year aria-live="polite">{{ $firstYear }}</div>
+        {{- else -}}
+          <div class="hive-year" data-hive-year aria-live="polite" hidden></div>
+        {{- end -}}
+        <button
+          type="button"
+          class="hive-recenter"
+          data-hive-recenter
+          aria-label="Return to newest portraits at center"
+          hidden
+        >
+          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+            <circle cx="8" cy="8" r="2.5" fill="currentColor"/>
+            <path d="M8 1.5v2.2M8 12.3v2.2M1.5 8h2.2M12.3 8h2.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span>Center</span>
+        </button>
+      </div>
+
+      <div class="hive-track" data-hive-track></div>
+    </div>
+
+    <script type="application/json" data-hive-manifest>{{ $json | safeJS }}</script>
+  {{- else -}}
+    <div class="portraits-empty">
+      <p>Portrait photographs coming soon.</p>
+    </div>
+  {{- end -}}
+</section>

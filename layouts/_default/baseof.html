@@ -1,0 +1,45 @@
+{{- $isntDefault := not (or (eq (trim $.Site.Params.contentTypeName " ") "posts") (eq (trim $.Site.Params.contentTypeName " ") "")) -}}
+{{- $contentTypeName := cond $isntDefault (string $.Site.Params.contentTypeName) "posts" -}}
+{{- if .IsHome -}}
+  {{- $_ := .Paginate (where .Site.RegularPages "Type" $contentTypeName) ($.Site.Params.pagerSize | default 10) -}}
+{{- end -}}
+{{- $isPhotoPage := and .IsPage (or (eq .Type $contentTypeName) (eq .Section "portraits")) -}}
+{{- $portraitCount := len (where .Site.RegularPages "Section" "portraits") -}}
+<!DOCTYPE html>
+<html lang="{{ $.Site.Language }}">
+  <head>
+    {{ block "title" . }}
+      <title>
+        {{ if .IsHome }}{{ $.Site.Title }}{{ with $.Site.Params.Subtitle }} —
+        {{ . }}{{ end }}{{ else }}{{ .Title }} ::
+        {{ $.Site.Title }}{{ with $.Site.Params.Subtitle }} — {{ . }}{{ end }}{{ end }}
+      </title>
+    {{ end }}
+    {{ partial "head.html" . }}
+  </head>
+  {{- $bodyClasses := slice -}}
+  {{- with $.Site.Params.defaultTheme -}}
+    {{- $bodyClasses = $bodyClasses | append (printf "%s-theme" .) -}}
+  {{- end -}}
+  {{- if and (eq .Kind "section") (eq .Section "portraits") (gt $portraitCount 0) -}}
+    {{- $bodyClasses = $bodyClasses | append "is-portrait-mode" -}}
+  {{- end -}}
+  {{- if $isPhotoPage -}}
+    {{- $bodyClasses = $bodyClasses | append "is-photo-view" -}}
+  {{- end -}}
+  <body{{ if gt (len $bodyClasses) 0 }} class="{{ delimit $bodyClasses " " }}"{{ end }}>
+    <div class="container">
+      {{- if not $isPhotoPage -}}
+        {{ partial "header.html" . }}
+      {{- end -}}
+
+      <main class="content">
+        {{ block "main" . }} {{ end }}
+      </main>
+
+      {{ block "footer" . }}
+        {{ partial "footer.html" . }}
+      {{ end }}
+    </div>
+  </body>
+</html>

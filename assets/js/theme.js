@@ -1,0 +1,44 @@
+// Toggle theme (null-safe and iframe/storage-safe)
+
+const readStoredTheme = () => {
+  try {
+    const val = window.localStorage && window.localStorage.getItem("theme");
+    return val === "dark-theme" || val === "light-theme" ? val : null;
+  } catch {
+    return null;
+  }
+};
+
+const writeStoredTheme = (theme) => {
+  try {
+    window.localStorage && window.localStorage.setItem("theme", theme);
+  } catch {}
+};
+
+const localTheme = readStoredTheme();
+const themeToggle = document.querySelector(".theme-toggle");
+
+if (localTheme) {
+  document.body.classList.remove("light-theme", "dark-theme");
+  document.body.classList.add(localTheme);
+}
+
+if (themeToggle) {
+  themeToggle.addEventListener("click", () => {
+    const themeUndefined = !new RegExp("(dark|light)-theme").test(document.body.className);
+    const isOSDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+    if (themeUndefined) {
+      if (isOSDark) {
+        document.body.classList.add("light-theme");
+      } else {
+        document.body.classList.add("dark-theme");
+      }
+    } else {
+      document.body.classList.toggle("light-theme");
+      document.body.classList.toggle("dark-theme");
+    }
+
+    writeStoredTheme(document.body.classList.contains("dark-theme") ? "dark-theme" : "light-theme");
+  });
+}

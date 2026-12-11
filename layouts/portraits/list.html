@@ -1,0 +1,19 @@
+{{ define "main" }}
+  {{- $isntDefault := not (or (eq (trim $.Site.Params.contentTypeName " ") "posts") (eq (trim $.Site.Params.contentTypeName " ") "")) -}}
+  {{- $contentTypeName := cond $isntDefault (string $.Site.Params.contentTypeName) "posts" -}}
+
+  {{- $allPortraits := where .Site.RegularPages "Section" "portraits" -}}
+  {{- $allLandscape := where .Site.RegularPages "Type" $contentTypeName -}}
+  {{- $pagerSize := $.Site.Params.pagerSize | default 10 -}}
+  {{- $landscapeBatch := first $pagerSize $allLandscape -}}
+  {{- $landscapeMore := cond (gt (len $allLandscape) $pagerSize) ("page/2/" | relURL) "" -}}
+
+  <div class="tab-panels" data-tab-panels>
+    <div class="tab-panel" id="panel-landscape" role="tabpanel" aria-labelledby="tab-landscape" data-panel="landscape" hidden>
+      {{ partial "landscape-feed.html" (dict "context" . "Site" .Site "pages" $landscapeBatch "paginator" nil "moreURL" $landscapeMore) }}
+    </div>
+    <div class="tab-panel" id="panel-portrait" role="tabpanel" aria-labelledby="tab-portrait" data-panel="portrait">
+      {{ partial "portrait-honeycomb.html" (dict "context" . "Site" .Site "pages" $allPortraits) }}
+    </div>
+  </div>
+{{ end }}
