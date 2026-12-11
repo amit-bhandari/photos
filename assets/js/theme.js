@@ -42,3 +42,16 @@ if (themeToggle) {
     writeStoredTheme(document.body.classList.contains("dark-theme") ? "dark-theme" : "light-theme");
   });
 }
+
+document.addEventListener("click", (e) => {
+  const link = e.target.closest("a.section-tabs__tab, .photo-back__link, .portrait-back__link");
+  if (!link) return;
+  const tab =
+    link.dataset.tab ||
+    (link.classList.contains("portrait-back__link") ? "portrait" : "landscape");
+  if (tab === "landscape" || tab === "portrait") {
+    try {
+      window.localStorage && window.localStorage.setItem("preferredTab", tab);
+    } catch {}
+  }
+});

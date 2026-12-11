@@ -30,6 +30,21 @@
       let activeTab = tabBar.dataset.active || "landscape";
       let animSeq = 0;
 
+      const TAB_STORAGE_KEY = "preferredTab";
+      const readStoredTab = () => {
+        try {
+          const val = window.localStorage && window.localStorage.getItem(TAB_STORAGE_KEY);
+          return val === "landscape" || val === "portrait" ? val : null;
+        } catch {
+          return null;
+        }
+      };
+      const writeStoredTab = (tab) => {
+        try {
+          window.localStorage && window.localStorage.setItem(TAB_STORAGE_KEY, tab);
+        } catch {}
+      };
+
       const hasPortraitHive = () => Boolean(panels.portrait.querySelector("[data-hive-viewport]"));
 
       const clearClasses = () => {
@@ -62,8 +77,9 @@
         if (typeof onTabActivated === "function") onTabActivated(target);
       };
 
-      const switchTab = (target, { updateHistory = true } = {}) => {
+      const switchTab = (target, { updateHistory = true, persist = true } = {}) => {
         if (target !== "landscape" && target !== "portrait") return;
+        if (persist) writeStoredTab(target);
 
         if (target === activeTab) {
           if (updateHistory && window.scrollY > 0) {
@@ -113,31 +129,52 @@
         }, 150);
       };
 
+      /* Restore last selected tab immediately when landing on the website root */
+      const savedTab = readStoredTab();
+      const homeNorm = stripTrailingSlash(tabBar.dataset.landscapeUrl || "/");
+      const currentNorm = stripTrailingSlash(window.location.pathname);
+      if (savedTab === "portrait" && activeTab === "landscape" && currentNorm === homeNorm) {
+        const slider = tabBar.querySelector(".section-tabs__slider");
+        if (slider) slider.style.transition = "none";
+        activeTab = "portrait";
+        syncTabUI("portrait");
+        applyPanelVisibility("portrait");
+        if (slider) {
+          void slider.offsetWidth;
+          slider.style.transition = "";
+        }
+        if (!isEmbedded && tabBar.dataset.portraitUrl) {
+          try {
+            window.history.replaceState({ tab: "portrait" }, "", tabBar.dataset.portraitUrl);
+          } catch {}
+        }
+      } else if (!isEmbedded) {
+        try {
+          window.history.replaceState({ tab: activeTab }, "", window.location.pathname + window.location.search + window.location.hash);
+        } catch {}
+      }
+
       buttons.forEach((btn, idx) => {
         btn.addEventListener("click", () => {
-          switchTab(btn.dataset.tab, { updateHistory: true });
+          switchTab(btn.dataset.tab, { updateHistory: true, persist: true });
         });
         btn.addEventListener("keydown", (e) => {
           if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
             e.preventDefault();
             const nextIdx = (idx + (e.key === "ArrowRight" ? 1 : buttons.length - 1)) % buttons.length;
             buttons[nextIdx].focus();
-            switchTab(buttons[nextIdx].dataset.tab, { updateHistory: true });
+            switchTab(buttons[nextIdx].dataset.tab, { updateHistory: true, persist: true });
           }
         });
       });
 
       if (!isEmbedded) {
-        try {
-          window.history.replaceState({ tab: activeTab }, "", window.location.pathname + window.location.search + window.location.hash);
-        } catch {}
-
         window.addEventListener("popstate", (event) => {
           const fromState = event.state && event.state.tab;
           const portraitNorm = stripTrailingSlash(tabBar.dataset.portraitUrl || "/portraits");
           const pathNorm = stripTrailingSlash(window.location.pathname);
           const detected = fromState || (pathNorm === portraitNorm || pathNorm.startsWith(portraitNorm + "/") ? "portrait" : "landscape");
-          switchTab(detected, { updateHistory: false });
+          switchTab(detected, { updateHistory: false, persist: false });
         });
       }
     }
