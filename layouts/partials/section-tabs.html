@@ -1,0 +1,96 @@
+{{- $isntDefault := not (or (eq (trim site.Params.contentTypeName " ") "posts") (eq (trim site.Params.contentTypeName " ") "")) -}}
+{{- $contentTypeName := cond $isntDefault (string site.Params.contentTypeName) "posts" -}}
+{{- $isPortrait := eq .Section "portraits" -}}
+{{- $isLandscape := or .IsHome (eq .Section $contentTypeName) -}}
+{{- $activeTab := cond $isPortrait "portrait" (cond $isLandscape "landscape" "none") -}}
+{{- $isHomePageOne := and .IsHome (eq .Paginator.PageNumber 1) -}}
+{{- $isGalleryPage := or $isHomePageOne (and (eq .Kind "section") (eq .Section "portraits")) -}}
+{{- $landscapeURL := site.Home.RelPermalink -}}
+{{- $portraitsPage := site.GetPage "/portraits" -}}
+{{- $portraitURL := cond (ne $portraitsPage nil) $portraitsPage.RelPermalink ("portraits/" | relURL) -}}
+{{- $subtitle := "" -}}
+{{- with site.Params.Subtitle -}}
+  {{- $subtitle = printf " — %s" . -}}
+{{- end -}}
+
+<nav class="section-tabs" aria-label="Photo orientation and theme">
+  <div class="section-tabs__dock">
+    <div
+      class="section-tabs__inner"
+      {{- if $isGalleryPage }} role="tablist" aria-label="Photo orientation"{{- end }}
+      data-active="{{ $activeTab }}"
+      data-landscape-url="{{ $landscapeURL }}"
+      data-portrait-url="{{ $portraitURL }}"
+      data-landscape-title="{{ site.Title }}{{ $subtitle }}"
+      data-portrait-title="Portraits :: {{ site.Title }}{{ $subtitle }}"
+    >
+      <span class="section-tabs__slider" aria-hidden="true"></span>
+      {{- if $isGalleryPage -}}
+        <button
+          type="button"
+          id="tab-landscape"
+          class="section-tabs__tab{{ if $isLandscape }} is-active{{ end }}"
+          role="tab"
+          data-tab="landscape"
+          aria-controls="panel-landscape"
+          aria-selected="{{ if $isLandscape }}true{{ else }}false{{ end }}"
+          tabindex="{{ if $isLandscape }}0{{ else }}-1{{ end }}"
+        >
+          <svg class="section-tabs__icon" viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="2" y="4.5" width="16" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+          <span>Landscape</span>
+        </button>
+        <button
+          type="button"
+          id="tab-portrait"
+          class="section-tabs__tab{{ if $isPortrait }} is-active{{ end }}"
+          role="tab"
+          data-tab="portrait"
+          aria-controls="panel-portrait"
+          aria-selected="{{ if $isPortrait }}true{{ else }}false{{ end }}"
+          tabindex="{{ if $isPortrait }}0{{ else }}-1{{ end }}"
+        >
+          <svg class="section-tabs__icon" viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="4.5" y="2" width="11" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+          <span>Portrait</span>
+        </button>
+      {{- else -}}
+        <a
+          href="{{ $landscapeURL }}"
+          class="section-tabs__tab{{ if $isLandscape }} is-active{{ end }}"
+          data-tab="landscape"
+          {{- if $isLandscape }} aria-current="page"{{- end }}
+        >
+          <svg class="section-tabs__icon" viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="2" y="4.5" width="16" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+          <span>Landscape</span>
+        </a>
+        <a
+          href="{{ $portraitURL }}"
+          class="section-tabs__tab{{ if $isPortrait }} is-active{{ end }}"
+          data-tab="portrait"
+          {{- if $isPortrait }} aria-current="page"{{- end }}
+        >
+          <svg class="section-tabs__icon" viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="4.5" y="2" width="11" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+          <span>Portrait</span>
+        </a>
+      {{- end -}}
+    </div>
+
+    <span class="section-tabs__divider" aria-hidden="true"></span>
+
+    <button
+      type="button"
+      class="theme-toggle section-tabs__theme"
+      aria-label="Toggle light or dark theme"
+      title="Toggle light or dark theme"
+    >
+      {{ partial "theme-icon.html" . }}
+    </button>
+  </div>
+</nav>

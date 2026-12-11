@@ -12,11 +12,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta
   name="description"
-  content="{{ if .IsHome }}{{ $.Site.Params.Subtitle }}{{ else }}{{ .Summary | plainify }}{{ end }}"
+  content="{{ if .IsHome }}{{ site.Params.Subtitle }}{{ else }}{{ with .Description }}{{ . }}{{ else }}{{ .Summary | plainify }}{{ end }}{{ end }}"
 />
 <meta
   name="keywords"
-  content="{{ with .Params.Keywords }}{{ delimit . ", " }}{{ else }}{{ $.Site.Params.Keywords }}{{ end }}"
+  content="{{ with .Params.Keywords }}{{ delimit . ", " }}{{ else }}{{ site.Params.Keywords }}{{ end }}"
 />
 <meta name="robots" content="noodp" />
 <link rel="canonical" href="{{ .Permalink }}" />
@@ -28,11 +28,10 @@
 {{- partial "prepended_head.html" . }}
 
 <!-- Theme CSS -->
-{{ $res := resources.Get "css/style.scss" }}
-{{ $style := $res | css.Sass }}
-<link rel="stylesheet" href="{{ $style.RelPermalink }}" />
+{{- $style := resources.Get "css/style.scss" | css.Sass | resources.Minify | resources.Fingerprint "sha256" -}}
+<link rel="stylesheet" href="{{ $style.RelPermalink }}" integrity="{{ $style.Data.Integrity }}" crossorigin="anonymous" />
 <!-- Custom CSS to override theme properties (/static/style.css) -->
-<link rel="stylesheet" href="{{ "style.css" | absURL }}" />
+<link rel="stylesheet" href="{{ "style.css" | relURL }}" />
 
 <!-- Icons -->
 <link rel="apple-touch-icon-precomposed" sizes="144x144" href="{{ "img/apple-touch-icon-144-precomposed.png" | absURL }}" />

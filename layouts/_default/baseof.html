@@ -1,0 +1,46 @@
+{{- $isntDefault := not (or (eq (trim site.Params.contentTypeName " ") "posts") (eq (trim site.Params.contentTypeName " ") "")) -}}
+{{- $contentTypeName := cond $isntDefault (string site.Params.contentTypeName) "posts" -}}
+{{- /* Initialize Home pagination here (before header.html reads .Paginator.PageNumber) so pagination.pagerSize in hugo.yaml is honored consistently. */ -}}
+{{- if .IsHome -}}
+  {{- $_ := .Paginate (where site.RegularPages "Type" $contentTypeName) -}}
+{{- end -}}
+{{- $isPhotoPage := and .IsPage (or (eq .Type $contentTypeName) (eq .Section "portraits")) -}}
+{{- $portraitCount := len (where site.RegularPages "Section" "portraits") -}}
+<!DOCTYPE html>
+<html lang="{{ site.Language.LanguageCode | default site.Language.Lang }}">
+  <head>
+    {{ block "title" . }}
+      <title>
+        {{ if .IsHome }}{{ site.Title }}{{ with site.Params.Subtitle }} —
+        {{ . }}{{ end }}{{ else }}{{ .Title }} ::
+        {{ site.Title }}{{ with site.Params.Subtitle }} — {{ . }}{{ end }}{{ end }}
+      </title>
+    {{ end }}
+    {{ partial "head.html" . }}
+  </head>
+  {{- $bodyClasses := slice -}}
+  {{- with site.Params.defaultTheme -}}
+    {{- $bodyClasses = $bodyClasses | append (printf "%s-theme" .) -}}
+  {{- end -}}
+  {{- if and (eq .Kind "section") (eq .Section "portraits") (gt $portraitCount 0) -}}
+    {{- $bodyClasses = $bodyClasses | append "is-portrait-mode" -}}
+  {{- end -}}
+  {{- if $isPhotoPage -}}
+    {{- $bodyClasses = $bodyClasses | append "is-photo-view" -}}
+  {{- end -}}
+  <body{{ if gt (len $bodyClasses) 0 }} class="{{ delimit $bodyClasses " " }}"{{ end }}>
+    <div class="container">
+      {{- if not $isPhotoPage -}}
+        {{ partial "header.html" . }}
+      {{- end -}}
+
+      <main class="content">
+        {{ block "main" . }} {{ end }}
+      </main>
+
+      {{ block "footer" . }}
+        {{ partial "footer.html" . }}
+      {{ end }}
+    </div>
+  </body>
+</html>

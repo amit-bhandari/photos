@@ -1,0 +1,20 @@
+{{ define "main" }}
+  {{- $isntDefault := not (or (eq (trim site.Params.contentTypeName " ") "posts") (eq (trim site.Params.contentTypeName " ") "")) -}}
+  {{- $contentTypeName := cond $isntDefault (string site.Params.contentTypeName) "posts" -}}
+
+  {{- $allPortraits := where site.RegularPages "Section" "portraits" -}}
+  {{- $homePager := site.Home.Paginate (where site.RegularPages "Type" $contentTypeName) -}}
+  {{- $landscapeMore := "" -}}
+  {{- if $homePager.HasNext -}}
+    {{- $landscapeMore = $homePager.Next.URL -}}
+  {{- end -}}
+
+  <div class="tab-panels" data-tab-panels>
+    <div class="tab-panel" id="panel-landscape" role="tabpanel" aria-labelledby="tab-landscape" data-panel="landscape" hidden>
+      {{ partial "landscape-feed.html" (dict "context" . "pages" $homePager.Pages "paginator" nil "moreURL" $landscapeMore) }}
+    </div>
+    <div class="tab-panel" id="panel-portrait" role="tabpanel" aria-labelledby="tab-portrait" data-panel="portrait">
+      {{ partial "portrait-honeycomb.html" (dict "pages" $allPortraits) }}
+    </div>
+  </div>
+{{ end }}

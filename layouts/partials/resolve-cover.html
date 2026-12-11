@@ -1,0 +1,51 @@
+{{- /* Resolves a page's cover image with EXIF AutoOrient + Hugo Pipes resizing/WebP conversion,
+       a shared "hive-thumb" preset, or the untouched original image ("original" true),
+       with safe fallbacks for non-bundle, SVG/unsupported, or external URLs.
+       Input dict:
+         (dict "page" $p "preset" "hive-thumb")
+         (dict "page" $p "original" true)
+         (dict "page" $p "process" "resize 1600x webp q85") */ -}}
+{{- $p := .page -}}
+{{- $original := .original | default false -}}
+{{- $preset := .preset | default "" -}}
+{{- $process := .process | default "resize 1600x webp q85" -}}
+{{- if eq $preset "hive-thumb" -}}
+  {{- $process = "resize 440x webp q76" -}}
+{{- end -}}
+{{- $cover := $p.Params.cover | default "" -}}
+{{- $result := dict "rel" "" "abs" "" "width" 0 "height" 0 "subtype" "" -}}
+
+{{- if $cover -}}
+  {{- $cleanCover := strings.TrimPrefix "/" $cover -}}
+  {{- $res := $p.Resources.Get $cleanCover -}}
+  {{- $processable := slice "jpeg" "png" "gif" "webp" "tiff" "bmp" -}}
+  {{- if and $res (eq $res.ResourceType "image") (in $processable $res.MediaType.SubType) -}}
+    {{- if $original -}}
+      {{- $w := $res.Width -}}
+      {{- $h := $res.Height -}}
+      {{- with $res.Exif -}}
+        {{- with .Tags.Orientation -}}
+          {{- if in (slice 5 6 7 8) (int .) -}}
+            {{- $w = $res.Height -}}
+            {{- $h = $res.Width -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- $result = dict "rel" $res.RelPermalink "abs" $res.Permalink "width" $w "height" $h "subtype" $res.MediaType.SubType -}}
+    {{- else -}}
+      {{- $filters := slice images.AutoOrient (images.Process $process) -}}
+      {{- $out := $res.Filter $filters -}}
+      {{- $result = dict "rel" $out.RelPermalink "abs" $out.Permalink "width" $out.Width "height" $out.Height "subtype" $out.MediaType.SubType -}}
+    {{- end -}}
+  {{- else if $res -}}
+    {{- $result = dict "rel" $res.RelPermalink "abs" $res.Permalink "width" 0 "height" 0 "subtype" $res.MediaType.SubType -}}
+  {{- else if $p.Params.useRelativeCover -}}
+    {{- $result = dict "rel" (printf "%s%s" $p.RelPermalink $cleanCover) "abs" (printf "%s%s" $p.Permalink $cleanCover) "width" 0 "height" 0 "subtype" "" -}}
+  {{- else if or (hasPrefix $cover "http://") (hasPrefix $cover "https://") -}}
+    {{- $result = dict "rel" $cover "abs" $cover "width" 0 "height" 0 "subtype" "" -}}
+  {{- else -}}
+    {{- $result = dict "rel" ($cleanCover | relURL) "abs" ($cleanCover | absURL) "width" 0 "height" 0 "subtype" "" -}}
+  {{- end -}}
+{{- end -}}
+
+{{- return $result -}}
