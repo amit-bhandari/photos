@@ -245,9 +245,7 @@ body.is-portrait-mode {
   -webkit-user-drag: none;
   -webkit-tap-highlight-color: transparent;
   z-index: 1;
-  transition:
-    filter 0.34s ease,
-    z-index 0s linear 0.38s;
+  transition: filter 0.34s ease;
 
   &.is-faded-out {
     pointer-events: none;
@@ -258,12 +256,15 @@ body.is-portrait-mode {
   transition:
     opacity 0.2s ease,
     transform 0.28s $morph-ease,
-    filter 0.34s ease,
-    z-index 0s linear 0.38s;
+    filter 0.34s ease;
+}
+
+.hive-viewport:not(.is-dragging):not(.is-panning) .hex-item.is-closing {
+  z-index: 30;
 }
 
 @mixin hex-active-card {
-  z-index: 45;
+  z-index: 50;
   opacity: 1;
   transform: translate(-50%, -50%) scale(1);
   outline: none;
@@ -271,8 +272,7 @@ body.is-portrait-mode {
   transition:
     opacity 0.2s ease,
     transform 0.28s $morph-ease,
-    filter 0.34s ease,
-    z-index 0s;
+    filter 0.34s ease;
 
   .hex-border {
     width: var(--hex-hover-w);

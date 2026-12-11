@@ -281,11 +281,35 @@
       lastPointerType === "pen" ||
       noHoverQuery.matches;
 
+    const closingTimers = new WeakMap();
+
+    const clearClosing = (el) => {
+      if (!el) return;
+      const prev = closingTimers.get(el);
+      if (prev) {
+        window.clearTimeout(prev);
+        closingTimers.delete(el);
+      }
+      el.classList.remove("is-closing");
+    };
+
+    const markClosing = (el) => {
+      if (!el || reducedMotionQuery.matches) return;
+      clearClosing(el);
+      el.classList.add("is-closing");
+      const tid = window.setTimeout(() => {
+        el.classList.remove("is-closing");
+        closingTimers.delete(el);
+      }, 400);
+      closingTimers.set(el, tid);
+    };
+
     const collapseExpanded = () => {
       if (expandedIdx === null) return;
       const el = mounted.get(expandedIdx);
       if (el) {
         el.classList.remove("is-expanded");
+        markClosing(el);
         if (el === document.activeElement) el.blur();
       }
       expandedIdx = null;
@@ -296,6 +320,7 @@
       if (expandedIdx !== null && expandedIdx !== idx) {
         collapseExpanded();
       }
+      clearClosing(el);
       updateHoverNudge(el, idx);
       el.classList.add("is-expanded");
       expandedIdx = idx;
@@ -406,8 +431,22 @@
       a.style.left = `${wc.x}px`;
       a.style.top = `${wc.y}px`;
 
-      a.addEventListener("pointerenter", () => updateHoverNudge(a, idx));
-      a.addEventListener("focus", () => updateHoverNudge(a, idx));
+      a.addEventListener("pointerenter", () => {
+        clearClosing(a);
+        updateHoverNudge(a, idx);
+      });
+      a.addEventListener("pointerleave", (e) => {
+        if (e.pointerType === "mouse" && !viewport.classList.contains("is-dragging") && !viewport.classList.contains("is-panning")) {
+          markClosing(a);
+        }
+      });
+      a.addEventListener("focus", () => {
+        clearClosing(a);
+        updateHoverNudge(a, idx);
+      });
+      a.addEventListener("blur", () => {
+        markClosing(a);
+      });
 
       const border = document.createElement("div");
       border.className = "hex-border";
@@ -486,6 +525,7 @@
       mounted.forEach((el, idx) => {
         const wc = worldCoords[idx];
         if (wc.x < minKeepX || wc.x > maxKeepX || wc.y < minKeepY || wc.y > maxKeepY) {
+          clearClosing(el);
           if (idx === expandedIdx) {
             expandedIdx = null;
             viewport.classList.remove("has-expanded");
