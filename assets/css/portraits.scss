@@ -148,7 +148,8 @@ body.is-portrait-mode {
     }
   }
 
-  &:not(.is-dragging):not(.is-panning) .hive-track:has(.hex-item:focus-visible) .hex-item:not(:hover):not(:focus-visible) {
+  &:not(.is-dragging):not(.is-panning) .hive-track:has(.hex-item:focus-visible) .hex-item:not(:hover):not(:focus-visible),
+  &.has-expanded:not(.is-dragging):not(.is-panning) .hex-item:not(.is-expanded) {
     opacity: calc(var(--hive-opacity, 1) * 0.55);
     filter: saturate(0.75) brightness(0.84);
   }
@@ -241,6 +242,7 @@ body.is-portrait-mode {
   display: block;
   text-decoration: none;
   -webkit-user-drag: none;
+  -webkit-tap-highlight-color: transparent;
   z-index: 1;
   transition:
     filter 0.34s ease,
@@ -296,7 +298,8 @@ body.is-portrait-mode {
   }
 }
 
-.hive-viewport:not(.is-dragging):not(.is-panning) .hex-item:focus-visible {
+.hive-viewport:not(.is-dragging):not(.is-panning) .hex-item:focus-visible,
+.hive-viewport:not(.is-dragging):not(.is-panning) .hex-item.is-expanded {
   @include hex-active-card;
 }
 
@@ -314,7 +317,8 @@ body.is-portrait-mode {
   }
 }
 
-body.light-theme .hive-viewport:not(.is-dragging):not(.is-panning) .hex-item:focus-visible {
+body.light-theme .hive-viewport:not(.is-dragging):not(.is-panning) .hex-item:focus-visible,
+body.light-theme .hive-viewport:not(.is-dragging):not(.is-panning) .hex-item.is-expanded {
   filter: drop-shadow(0 22px 38px rgba(0, 0, 0, 0.3));
 
   .hex-border {
@@ -357,7 +361,12 @@ body.light-theme .hive-viewport:not(.is-dragging):not(.is-panning) .hex-item:foc
     display: block;
     pointer-events: none;
     -webkit-user-drag: none;
-    transition: transform 0.42s $morph-ease;
+    opacity: 0;
+    transition: opacity 0.24s ease, transform 0.42s $morph-ease;
+
+    &.is-loaded {
+      opacity: 1;
+    }
   }
 }
 
@@ -450,6 +459,7 @@ body.light-theme .hive-viewport:not(.is-dragging):not(.is-panning) .hex-item:foc
     margin: 20px auto 24px;
 
     .portrait-frame {
+      position: relative;
       width: #{'min(100%, 44vh)'};
       max-width: 460px;
       aspect-ratio: 9 / 16;
@@ -466,6 +476,18 @@ body.light-theme .hive-viewport:not(.is-dragging):not(.is-panning) .hex-item:foc
         border-radius: 0;
         box-shadow: none;
         display: block;
+      }
+
+      .portrait-frame__placeholder {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+      }
+
+      .portrait-frame__full {
+        position: relative;
+        z-index: 1;
       }
     }
 

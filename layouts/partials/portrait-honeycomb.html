@@ -6,7 +6,7 @@
     {{- $manifest := slice -}}
     {{- range $pages -}}
       {{- $p := . -}}
-      {{- $img := partial "resolve-cover.html" (dict "page" $p "process" "resize 640x webp q82") -}}
+      {{- $img := partial "resolve-cover.html" (dict "page" $p "preset" "hive-thumb") -}}
       {{- $dateStr := "" -}}
       {{- $yearStr := "" -}}
       {{- with $p.Date -}}

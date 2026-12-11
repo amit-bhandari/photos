@@ -27,15 +27,29 @@
 
     {{ if .Params.cover }}
       {{- $pos := .Params.coverPosition | default "center 25%" -}}
-      {{- $img := partial "resolve-cover.html" (dict "page" . "process" "resize 1600x webp q85") -}}
+      {{- $orig := partial "resolve-cover.html" (dict "page" . "original" true) -}}
+      {{- $thumb := partial "resolve-cover.html" (dict "page" . "preset" "hive-thumb") -}}
       {{- $alt := .Params.coverAlt | default .Title | plainify | htmlUnescape -}}
-      {{- if $img.rel -}}
+      {{- if $orig.rel -}}
         <figure class="post-cover post-cover--portrait">
           <div class="portrait-frame">
+            {{- if and $thumb.rel (eq $orig.subtype "jpeg") (ne $thumb.rel $orig.rel) }}
+              <img
+                class="portrait-frame__placeholder"
+                src="{{ $thumb.rel }}"
+                alt=""
+                aria-hidden="true"
+                {{- if and $thumb.width $thumb.height }} width="{{ $thumb.width }}" height="{{ $thumb.height }}"{{- end }}
+                decoding="sync"
+                style="object-position: {{ $pos }};"
+              />
+            {{- end }}
             <img
-              src="{{ $img.rel }}"
+              class="portrait-frame__full"
+              src="{{ $orig.rel }}"
               alt="{{ $alt }}"
-              {{- if and $img.width $img.height }} width="{{ $img.width }}" height="{{ $img.height }}"{{- end }}
+              {{- if and $orig.width $orig.height }} width="{{ $orig.width }}" height="{{ $orig.height }}"{{- end }}
+              fetchpriority="high"
               decoding="async"
               style="object-position: {{ $pos }};"
             />

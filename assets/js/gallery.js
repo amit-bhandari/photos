@@ -272,6 +272,35 @@
     let rafId = 0;
     let lastShownYear = "";
     const mounted = new Map(); /* itemIndex -> HTMLElement */
+    const noHoverQuery = window.matchMedia("(hover: none)");
+    let expandedIdx = null;
+    let lastPointerType = "";
+
+    const isTouchTap = () =>
+      lastPointerType === "touch" ||
+      lastPointerType === "pen" ||
+      noHoverQuery.matches;
+
+    const collapseExpanded = () => {
+      if (expandedIdx === null) return;
+      const el = mounted.get(expandedIdx);
+      if (el) {
+        el.classList.remove("is-expanded");
+        if (el === document.activeElement) el.blur();
+      }
+      expandedIdx = null;
+      viewport.classList.remove("has-expanded");
+    };
+
+    const expandHex = (el, idx) => {
+      if (expandedIdx !== null && expandedIdx !== idx) {
+        collapseExpanded();
+      }
+      updateHoverNudge(el, idx);
+      el.classList.add("is-expanded");
+      expandedIdx = idx;
+      viewport.classList.add("has-expanded");
+    };
 
     const readMetrics = () => {
       const nextVpW = viewport.clientWidth;
@@ -380,15 +409,23 @@
 
       if (item.i) {
         const img = document.createElement("img");
-        img.src = item.i;
         img.alt = "";
         if (item.w && item.h) {
           img.width = item.w;
           img.height = item.h;
         }
+        img.loading = "eager";
         img.decoding = "async";
+        img.fetchPriority = idx < 7 ? "high" : idx < 19 ? "auto" : "low";
         img.draggable = false;
         img.style.objectPosition = item.p || "center 25%";
+        const markLoaded = () => img.classList.add("is-loaded");
+        img.addEventListener("load", markLoaded, { once: true });
+        img.addEventListener("error", markLoaded, { once: true });
+        img.src = item.i;
+        if (img.complete && img.naturalWidth > 0) {
+          img.classList.add("is-loaded");
+        }
         shape.appendChild(img);
       }
 
@@ -441,6 +478,10 @@
       mounted.forEach((el, idx) => {
         const wc = worldCoords[idx];
         if (wc.x < minKeepX || wc.x > maxKeepX || wc.y < minKeepY || wc.y > maxKeepY) {
+          if (idx === expandedIdx) {
+            expandedIdx = null;
+            viewport.classList.remove("has-expanded");
+          }
           if (el === document.activeElement) {
             viewport.focus({ preventScroll: true });
           }
@@ -623,6 +664,7 @@
     };
 
     const animateToCenter = () => {
+      collapseExpanded();
       stopMotion();
       if (reducedMotionQuery.matches) {
         camX = 0;
@@ -701,6 +743,10 @@
     };
 
     viewport.addEventListener("pointerdown", (e) => {
+      lastPointerType = e.pointerType || "";
+      if (expandedIdx !== null && !e.target.closest(".hex-item") && !e.target.closest(".hive-recenter")) {
+        collapseExpanded();
+      }
       if (pointerDown) return;
       if (maxCamX <= 0 && maxCamY <= 0) return;
       if (e.target.closest(".hive-recenter")) return;
@@ -725,6 +771,7 @@
       const dist = Math.hypot(e.clientX - startClientX, e.clientY - startClientY);
       if (!isDragging && dist > 3) {
         isDragging = true;
+        collapseExpanded();
         viewport.classList.add("is-dragging");
         if (document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("hex-item")) {
           document.activeElement.blur();
@@ -755,6 +802,12 @@
     window.addEventListener("pointerup", endDrag);
     window.addEventListener("pointercancel", endDrag);
 
+    document.addEventListener("pointerdown", (e) => {
+      if (expandedIdx !== null && !viewport.contains(e.target)) {
+        collapseExpanded();
+      }
+    });
+
     viewport.addEventListener(
       "click",
       (e) => {
@@ -762,6 +815,28 @@
           suppressClickUntil = 0;
           e.preventDefault();
           e.stopPropagation();
+          return;
+        }
+        if (e.target.closest(".hive-recenter")) return;
+
+        const hex = e.target.closest(".hex-item");
+        if (expandedIdx !== null) {
+          if (hex && Number(hex.dataset.index) === expandedIdx) {
+            return;
+          }
+          e.preventDefault();
+          e.stopPropagation();
+          collapseExpanded();
+          return;
+        }
+
+        if (isTouchTap() && hex && !hex.classList.contains("is-faded-out")) {
+          const idx = Number(hex.dataset.index);
+          if (Number.isFinite(idx)) {
+            e.preventDefault();
+            e.stopPropagation();
+            expandHex(hex, idx);
+          }
         }
       },
       true
@@ -778,6 +853,7 @@
         const dy = e.deltaY * unit;
         if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
         e.preventDefault();
+        collapseExpanded();
         if (rafId) {
           window.cancelAnimationFrame(rafId);
           rafId = 0;
@@ -794,24 +870,33 @@
       { passive: false }
     );
 
-    /* 4-way keyboard navigation + Home to recenter (ignoring browser modifier shortcuts) */
+    /* 4-way keyboard navigation + Home to recenter + Escape to collapse */
     viewport.addEventListener("keydown", (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === "Escape" && expandedIdx !== null) {
+        e.preventDefault();
+        collapseExpanded();
+        return;
+      }
       const nudge = 24;
       if (e.key === "ArrowRight") {
         e.preventDefault();
+        collapseExpanded();
         vx = nudge;
         startMomentum();
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
+        collapseExpanded();
         vx = -nudge;
         startMomentum();
       } else if (e.key === "ArrowDown") {
         e.preventDefault();
+        collapseExpanded();
         vy = nudge;
         startMomentum();
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
+        collapseExpanded();
         vy = -nudge;
         startMomentum();
       } else if (e.key === "Home") {
@@ -820,11 +905,25 @@
       }
     });
 
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && expandedIdx !== null) {
+        collapseExpanded();
+      }
+    });
+
+    window.addEventListener("pageshow", () => {
+      collapseExpanded();
+    });
+
     const ensureReady = () => {
       const stepChanged = readMetrics();
       if (vpWidth > 0 && vpHeight > 0) {
         if (stepChanged) repositionMounted();
         render();
+        if (expandedIdx !== null) {
+          const expandedEl = mounted.get(expandedIdx);
+          if (expandedEl) updateHoverNudge(expandedEl, expandedIdx);
+        }
       }
     };
 
@@ -833,6 +932,7 @@
         ensureReady();
         if (vpWidth <= 0) window.requestAnimationFrame(ensureReady);
       } else {
+        collapseExpanded();
         stopMotion();
       }
     };
