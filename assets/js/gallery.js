@@ -311,8 +311,15 @@
       const parsedW = parseFloat(style.getPropertyValue("--hex-w")) || 176;
       const parsedGap = parseFloat(style.getPropertyValue("--hex-gap")) || 10;
       const maxCardH = Math.max(180, nextVpH - 28);
-      const baseHoverH = window.innerWidth <= 600 ? 288 : window.innerWidth <= 1120 ? 352 : 416;
-      const computedHoverH = Math.min(baseHoverH, maxCardH);
+      let computedHoverH;
+      if (window.innerWidth <= 600) {
+        const maxMobileH = Math.max(180, nextVpH - 52);
+        const maxMobileW = Math.max(180, Math.min(nextVpW - 32, nextVpW * 0.74));
+        computedHoverH = Math.min(540, maxMobileH, maxMobileW / 0.5625);
+      } else {
+        const baseHoverH = window.innerWidth <= 1120 ? 352 : 416;
+        computedHoverH = Math.min(baseHoverH, maxCardH);
+      }
       const computedHoverW = computedHoverH * 0.5625;
       const nextStep = parsedW + parsedGap;
 
@@ -393,6 +400,7 @@
       const a = document.createElement("a");
       a.className = "hex-item";
       a.href = item.u;
+      a.setAttribute("aria-label", item.d ? `${item.t} — ${item.d}` : item.t);
       a.draggable = false;
       a.dataset.index = String(idx);
       a.style.left = `${wc.x}px`;
