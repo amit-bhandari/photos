@@ -47,6 +47,10 @@
 
   &-content {
     margin-top: 30px;
+
+    img {
+      height: auto;
+    }
   }
 
   &-cover {
@@ -55,6 +59,7 @@
     max-width: 1280px;
 
     img {
+      height: auto;
       margin: 0 auto;
       border-radius: 8px;
       box-shadow: 0 12px 40px rgba(0, 0, 0, .15);
