@@ -111,7 +111,8 @@ body.is-portrait-mode {
   @media (max-width: 600px) {
     --hex-w: 132px;
     --hex-gap: 8px;
-    --hex-hover-h: #{'min(288px, calc(100vh - 110px))'};
+    --hex-hover-h: #{'min(540px, calc(100vh - 120px), calc(74vw * 1.7778))'};
+    --hex-hover-h: #{'min(540px, calc(100dvh - 120px), calc(74vw * 1.7778))'};
   }
 }
 
@@ -402,6 +403,10 @@ body.light-theme .hive-viewport:not(.is-dragging):not(.is-panning) .hex-item.is-
     margin-top: 3px;
     font-size: 0.74rem;
     opacity: 0.86;
+  }
+
+  @media (max-width: 600px), (hover: none) and (pointer: coarse) {
+    display: none;
   }
 }
 
