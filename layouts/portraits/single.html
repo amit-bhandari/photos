@@ -1,54 +1,51 @@
 {{ define "main" }}
   <article class="post post--portrait">
     <div class="portrait-back">
-      <a href="{{ "portraits/" | relURL }}" class="portrait-back__link">← Back to Portraits</a>
+      <a href="{{ .CurrentSection.RelPermalink }}" class="portrait-back__link">← Back to Portraits</a>
     </div>
 
     <h1 class="post-title">{{ .Title | markdownify }}</h1>
     <div class="post-meta">
-      {{ if .Date | default nil }}
-        <time class="post-date" datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">
-          {{ .Date.Format ($.Site.Params.DateFormatSingle | default "Jan 02, 2006") }}
+      {{ with .Date }}
+        <time class="post-date" datetime="{{ .Format "2006-01-02T15:04:05Z07:00" }}">
+          {{ .Format (site.Params.DateFormatSingle | default "Jan 02, 2006") }}
         </time>
       {{ end }}
 
       {{ with .Params.Author }}
-        <span class="post-author">— {{ $.Site.Params.WrittenBy | default "Written by" }} {{ . }}</span>
+        <span class="post-author">— {{ site.Params.WrittenBy | default "Written by" }} {{ . }}</span>
       {{ end }}
     </div>
 
-    {{ if .Params.tags }}
+    {{ with .GetTerms "tags" }}
       <span class="post-tags">
-        {{ range .Params.tags }}
-          <a href="{{ (urlize (printf "tags/%s" . )) | absLangURL }}/">#{{ . }}</a>&nbsp;
+        {{ range . }}
+          <a href="{{ .RelPermalink }}">#{{ .LinkTitle }}</a>&nbsp;
         {{ end }}
       </span>
     {{ end }}
 
     {{ if .Params.cover }}
       {{- $pos := .Params.coverPosition | default "center 25%" -}}
-      {{- $cover := strings.TrimPrefix "/" .Params.cover -}}
-      <figure class="post-cover post-cover--portrait">
-        <div class="portrait-frame">
-          {{ if .Params.useRelativeCover }}
+      {{- $img := partial "resolve-cover.html" (dict "page" . "process" "resize 1600x webp q85") -}}
+      {{- $alt := .Params.coverAlt | default .Title | plainify | htmlUnescape -}}
+      {{- if $img.rel -}}
+        <figure class="post-cover post-cover--portrait">
+          <div class="portrait-frame">
             <img
-              src="{{ printf "%s%s" .Permalink $cover }}"
-              alt="{{ .Params.coverAlt | plainify | default .Title }}"
+              src="{{ $img.rel }}"
+              alt="{{ $alt }}"
+              {{- if and $img.width $img.height }} width="{{ $img.width }}" height="{{ $img.height }}"{{- end }}
+              decoding="async"
               style="object-position: {{ $pos }};"
             />
-          {{ else }}
-            <img
-              src="{{ .Params.cover | absURL }}"
-              alt="{{ .Params.coverAlt | plainify | default .Title }}"
-              style="object-position: {{ $pos }};"
-            />
-          {{ end }}
-        </div>
+          </div>
 
-        {{ if .Params.coverCaption }}
-          <figcaption class="center">{{ .Params.coverCaption | markdownify }}</figcaption>
-        {{ end }}
-      </figure>
+          {{ if .Params.coverCaption }}
+            <figcaption class="center">{{ .Params.coverCaption | markdownify }}</figcaption>
+          {{ end }}
+        </figure>
+      {{- end -}}
     {{ end }}
 
     {{ if .Content }}
@@ -66,7 +63,7 @@
         <div class="pagination__buttons">
           {{ if .NextInSection }}
             <span class="button previous">
-              <a href="{{ .NextInSection.Permalink }}">
+              <a href="{{ .NextInSection.RelPermalink }}">
                 <span class="button__icon">←</span>
                 <span class="button__text">{{ .NextInSection.Title }}</span>
               </a>
@@ -74,7 +71,7 @@
           {{ end }}
           {{ if .PrevInSection }}
             <span class="button next">
-              <a href="{{ .PrevInSection.Permalink }}">
+              <a href="{{ .PrevInSection.RelPermalink }}">
                 <span class="button__text">{{ .PrevInSection.Title }}</span>
                 <span class="button__icon">→</span>
               </a>

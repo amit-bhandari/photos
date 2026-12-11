@@ -54,7 +54,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/hugo_cache
-          key: ${{ runner.os }}-hugo-${{ env.HUGO_VERSION }}-${{ hashFiles('content/portraits/**', 'assets/**') }}
+          key: ${{ runner.os }}-hugo-${{ env.HUGO_VERSION }}-${{ hashFiles('content/**', 'assets/**') }}
           restore-keys: |
             ${{ runner.os }}-hugo-${{ env.HUGO_VERSION }}-
       - name: Build with Hugo

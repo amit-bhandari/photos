@@ -1,12 +1,15 @@
+{{- $isntDefault := not (or (eq (trim site.Params.contentTypeName " ") "posts") (eq (trim site.Params.contentTypeName " ") "")) -}}
+{{- $contentTypeName := cond $isntDefault (string site.Params.contentTypeName) "posts" -}}
 {{- $isPortrait := eq .Section "portraits" -}}
-{{- $isLandscape := or .IsHome (eq .Section "posts") -}}
+{{- $isLandscape := or .IsHome (eq .Section $contentTypeName) -}}
 {{- $activeTab := cond $isPortrait "portrait" (cond $isLandscape "landscape" "none") -}}
 {{- $isHomePageOne := and .IsHome (eq .Paginator.PageNumber 1) -}}
 {{- $isGalleryPage := or $isHomePageOne (and (eq .Kind "section") (eq .Section "portraits")) -}}
-{{- $landscapeURL := .Site.Home.RelPermalink -}}
-{{- $portraitURL := "portraits/" | relURL -}}
+{{- $landscapeURL := site.Home.RelPermalink -}}
+{{- $portraitsPage := site.GetPage "/portraits" -}}
+{{- $portraitURL := cond (ne $portraitsPage nil) $portraitsPage.RelPermalink ("portraits/" | relURL) -}}
 {{- $subtitle := "" -}}
-{{- with $.Site.Params.Subtitle -}}
+{{- with site.Params.Subtitle -}}
   {{- $subtitle = printf " — %s" . -}}
 {{- end -}}
 
@@ -18,8 +21,8 @@
       data-active="{{ $activeTab }}"
       data-landscape-url="{{ $landscapeURL }}"
       data-portrait-url="{{ $portraitURL }}"
-      data-landscape-title="{{ $.Site.Title }}{{ $subtitle }}"
-      data-portrait-title="Portraits :: {{ $.Site.Title }}{{ $subtitle }}"
+      data-landscape-title="{{ site.Title }}{{ $subtitle }}"
+      data-portrait-title="Portraits :: {{ site.Title }}{{ $subtitle }}"
     >
       <span class="section-tabs__slider" aria-hidden="true"></span>
       {{- if $isGalleryPage -}}

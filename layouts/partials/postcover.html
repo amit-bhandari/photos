@@ -1,12 +1,17 @@
-<figure class="post-cover">
-  {{- $cover := strings.TrimPrefix "/" .Params.cover -}}
-  {{ if .Params.useRelativeCover }}
-    <img src="{{ printf "%s%s" .Permalink $cover }}" alt="{{ .Params.coverAlt | plainify | default .Title }}" loading="lazy" decoding="async" />
-  {{ else }}
-    <img src="{{ .Params.cover | absURL }}" alt="{{ .Params.coverAlt | plainify | default .Title }}" loading="lazy" decoding="async" />
-  {{ end }}
+{{- $img := partial "resolve-cover.html" (dict "page" . "process" "resize 1600x webp q85") -}}
+{{- if $img.rel -}}
+  {{- $alt := .Params.coverAlt | default .Title | plainify | htmlUnescape -}}
+  <figure class="post-cover">
+    <img
+      src="{{ $img.rel }}"
+      alt="{{ $alt }}"
+      {{- if and $img.width $img.height }} width="{{ $img.width }}" height="{{ $img.height }}"{{- end }}
+      loading="lazy"
+      decoding="async"
+    />
 
-  {{ if .Params.coverCaption }}
-    <figcaption class="center">{{ .Params.coverCaption | markdownify }}</figcaption>
-  {{ end }}
-</figure>
+    {{ if .Params.coverCaption }}
+      <figcaption class="center">{{ .Params.coverCaption | markdownify }}</figcaption>
+    {{ end }}
+  </figure>
+{{- end -}}

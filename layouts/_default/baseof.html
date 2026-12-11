@@ -1,24 +1,25 @@
-{{- $isntDefault := not (or (eq (trim $.Site.Params.contentTypeName " ") "posts") (eq (trim $.Site.Params.contentTypeName " ") "")) -}}
-{{- $contentTypeName := cond $isntDefault (string $.Site.Params.contentTypeName) "posts" -}}
+{{- $isntDefault := not (or (eq (trim site.Params.contentTypeName " ") "posts") (eq (trim site.Params.contentTypeName " ") "")) -}}
+{{- $contentTypeName := cond $isntDefault (string site.Params.contentTypeName) "posts" -}}
+{{- /* Initialize Home pagination here (before header.html reads .Paginator.PageNumber) so pagination.pagerSize in hugo.yaml is honored consistently. */ -}}
 {{- if .IsHome -}}
-  {{- $_ := .Paginate (where .Site.RegularPages "Type" $contentTypeName) ($.Site.Params.pagerSize | default 10) -}}
+  {{- $_ := .Paginate (where site.RegularPages "Type" $contentTypeName) -}}
 {{- end -}}
 {{- $isPhotoPage := and .IsPage (or (eq .Type $contentTypeName) (eq .Section "portraits")) -}}
-{{- $portraitCount := len (where .Site.RegularPages "Section" "portraits") -}}
+{{- $portraitCount := len (where site.RegularPages "Section" "portraits") -}}
 <!DOCTYPE html>
-<html lang="{{ $.Site.Language }}">
+<html lang="{{ site.Language.LanguageCode | default site.Language.Lang }}">
   <head>
     {{ block "title" . }}
       <title>
-        {{ if .IsHome }}{{ $.Site.Title }}{{ with $.Site.Params.Subtitle }} —
+        {{ if .IsHome }}{{ site.Title }}{{ with site.Params.Subtitle }} —
         {{ . }}{{ end }}{{ else }}{{ .Title }} ::
-        {{ $.Site.Title }}{{ with $.Site.Params.Subtitle }} — {{ . }}{{ end }}{{ end }}
+        {{ site.Title }}{{ with site.Params.Subtitle }} — {{ . }}{{ end }}{{ end }}
       </title>
     {{ end }}
     {{ partial "head.html" . }}
   </head>
   {{- $bodyClasses := slice -}}
-  {{- with $.Site.Params.defaultTheme -}}
+  {{- with site.Params.defaultTheme -}}
     {{- $bodyClasses = $bodyClasses | append (printf "%s-theme" .) -}}
   {{- end -}}
   {{- if and (eq .Kind "section") (eq .Section "portraits") (gt $portraitCount 0) -}}

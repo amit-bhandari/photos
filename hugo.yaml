@@ -1,9 +1,14 @@
 baseURL: "https://amit-bhandari.github.io/photos/"
-locale: "en-us"
+languageCode: "en-us"
 title: "Amit Bhandari"
 theme: ["hello-friend"]
 pagination:
   pagerSize: 10
+caches:
+  images:
+    dir: ":cacheDir/images"
+  assets:
+    dir: ":cacheDir/assets"
 params:
   contentTypeName: "posts"
   defaultTheme: "dark"

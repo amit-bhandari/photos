@@ -4,31 +4,30 @@
 <div class="posts">
   {{ range $pages }}
     <article class="post on-list">
-      <h1 class="post-title"><a href="{{ .Permalink }}">{{ .Title | markdownify }}</a></h1>
+      <h1 class="post-title"><a href="{{ .RelPermalink }}">{{ .Title | markdownify }}</a></h1>
       <div class="post-meta">
-        {{ if .Date }}
-          <time class="post-date" datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">
-            {{ .Date.Format ($.Site.Params.DateFormatList | default "Jan 02, 2006") }}
+        {{ with .Date }}
+          <time class="post-date" datetime="{{ .Format "2006-01-02T15:04:05Z07:00" }}">
+            {{ .Format (site.Params.DateFormatList | default "Jan 02, 2006") }}
           </time>
-
-          {{ if $.Site.Params.LastModDisplay }}
-            {{ partial "lastmod.html" . }}
-          {{ end }}
+        {{ end }}
+        {{ if and .Date site.Params.LastModDisplay }}
+          {{ partial "lastmod.html" . }}
         {{ end }}
 
         {{ with .Params.Author }}
-          <span class="post-author">— {{ $.Site.Params.WrittenBy | default "Written by" }} {{ . }}</span>
+          <span class="post-author">— {{ site.Params.WrittenBy | default "Written by" }} {{ . }}</span>
         {{ end }}
 
-        {{ if $.Site.Params.ShowReadingTime }}
-          <span class="post-read-time">— {{ .ReadingTime }} {{ $.Site.Params.MinuteReadingTime | default "min read" }}</span>
+        {{ if site.Params.ShowReadingTime }}
+          <span class="post-read-time">— {{ .ReadingTime }} {{ site.Params.MinuteReadingTime | default "min read" }}</span>
         {{ end }}
       </div>
 
-      {{ if .Params.tags }}
+      {{ with .GetTerms "tags" }}
         <span class="post-tags">
-          {{ range .Params.tags }}
-            <a href="{{ (urlize (printf "tags/%s" . )) | absLangURL }}/">#{{ . }}</a>&nbsp;
+          {{ range . }}
+            <a href="{{ .RelPermalink }}">#{{ .LinkTitle }}</a>&nbsp;
           {{ end }}
         </span>
       {{ end }}
@@ -47,7 +46,7 @@
         {{ end }}
       </div>
       {{ if not .Params.hideReadMore }}
-        <div><a class="read-more button" href="{{ .RelPermalink }}">{{ $.Site.Params.ReadMore | default "Read more" }} →</a></div>
+        <div><a class="read-more button" href="{{ .RelPermalink }}">{{ site.Params.ReadMore | default "Read more" }} →</a></div>
       {{ end }}
     </article>
   {{ end }}
@@ -59,7 +58,7 @@
       <div class="pagination__buttons">
         <span class="button next">
           <a href="{{ $moreURL }}">
-            <span class="button__text">{{ $.Site.Params.OlderPosts | default "Older posts" }}</span>
+            <span class="button__text">{{ site.Params.OlderPosts | default "Older posts" }}</span>
             <span class="button__icon">→</span>
           </a>
         </span>

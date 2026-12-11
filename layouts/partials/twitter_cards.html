@@ -1,14 +1,11 @@
-<meta property="twitter:card" content="summary_large_image">
-<meta property="twitter:site" content="@_amit_bhandari">
-<meta property="twitter:title" content="{{ if .Title }}{{ .Title }}{{ else }}{{ .Site.Title }}{{ end }}">
-<meta property="twitter:description" content="{{ .Description | default "Photos by Amit Bhandari" }}">
-{{- with .Params.cover }}
-  {{- $imgURL := "" -}}
-  {{- if $.Params.useRelativeCover -}}
-    {{- $imgURL = printf "%s%s" $.Permalink (strings.TrimPrefix "/" .) -}}
-  {{- else -}}
-    {{- $imgURL = . | absURL -}}
-  {{- end -}}
-<meta property="twitter:image" content="{{ $imgURL }}">
-<meta property="og:image" content="{{ $imgURL }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@_amit_bhandari">
+<meta name="twitter:title" content="{{ if .Title }}{{ .Title }}{{ else }}{{ site.Title }}{{ end }}">
+<meta name="twitter:description" content="{{ .Description | default "Photos by Amit Bhandari" }}">
+{{- if .Params.cover }}
+  {{- $img := partial "resolve-cover.html" (dict "page" . "process" "resize 1200x jpeg q85") -}}
+  {{- if $img.abs }}
+<meta name="twitter:image" content="{{ $img.abs }}">
+<meta property="og:image" content="{{ $img.abs }}">
+  {{- end }}
 {{- end }}

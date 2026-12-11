@@ -9,16 +9,16 @@
   {{- end -}}
 
   {{- if $isFirstPage -}}
-    {{- $allPortraits := where .Site.RegularPages "Section" "portraits" -}}
+    {{- $allPortraits := where site.RegularPages "Section" "portraits" -}}
     <div class="tab-panels" data-tab-panels>
       <div class="tab-panel" id="panel-landscape" role="tabpanel" aria-labelledby="tab-landscape" data-panel="landscape">
-        {{ partial "landscape-feed.html" (dict "context" . "Site" .Site "pages" $paginator.Pages "paginator" $paginator) }}
+        {{ partial "landscape-feed.html" (dict "context" . "pages" $paginator.Pages "paginator" $paginator) }}
       </div>
       <div class="tab-panel" id="panel-portrait" role="tabpanel" aria-labelledby="tab-portrait" data-panel="portrait" hidden>
-        {{ partial "portrait-honeycomb.html" (dict "context" . "Site" .Site "pages" $allPortraits) }}
+        {{ partial "portrait-honeycomb.html" (dict "pages" $allPortraits) }}
       </div>
     </div>
   {{- else -}}
-    {{ partial "landscape-feed.html" (dict "context" . "Site" .Site "pages" $paginator.Pages "paginator" $paginator) }}
+    {{ partial "landscape-feed.html" (dict "context" . "pages" $paginator.Pages "paginator" $paginator) }}
   {{- end -}}
 {{ end }}

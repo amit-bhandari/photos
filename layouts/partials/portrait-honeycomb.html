@@ -5,48 +5,32 @@
   {{- if gt (len $pages) 0 -}}
     {{- $manifest := slice -}}
     {{- range $pages -}}
-      {{- $imgSrc := "" -}}
       {{- $p := . -}}
-      {{- with $p.Params.cover -}}
-        {{- $cleanCover := strings.TrimPrefix "/" . -}}
-        {{- $res := $p.Resources.Get $cleanCover -}}
-        {{- if and $res (eq $res.ResourceType "image") (ne $res.MediaType.SubType "svg") -}}
-          {{- $thumb := $res.Resize "640x q85" -}}
-          {{- $imgSrc = $thumb.RelPermalink -}}
-        {{- else if $res -}}
-          {{- $imgSrc = $res.RelPermalink -}}
-        {{- else if $p.Params.useRelativeCover -}}
-          {{- $imgSrc = printf "%s%s" $p.RelPermalink $cleanCover -}}
-        {{- else -}}
-          {{- $imgSrc = . | absURL -}}
-        {{- end -}}
-      {{- end -}}
+      {{- $img := partial "resolve-cover.html" (dict "page" $p "process" "resize 640x webp q82") -}}
       {{- $dateStr := "" -}}
       {{- $yearStr := "" -}}
-      {{- if $p.Date -}}
-        {{- $dateStr = $p.Date.Format ($.Site.Params.DateFormatList | default "Jan 02, 2006") -}}
-        {{- $yearStr = $p.Date.Format "2006" -}}
+      {{- with $p.Date -}}
+        {{- $dateStr = .Format (site.Params.DateFormatList | default "Jan 02, 2006") -}}
+        {{- $yearStr = .Format "2006" -}}
       {{- end -}}
       {{- $manifest = $manifest | append (dict
         "t" ($p.Title | plainify | htmlUnescape)
         "d" $dateStr
         "y" $yearStr
         "u" $p.RelPermalink
-        "i" $imgSrc
+        "i" $img.rel
+        "w" $img.width
+        "h" $img.height
         "p" ($p.Params.coverPosition | default "center 25%")
       ) -}}
     {{- end -}}
 
     {{- $firstYear := "" -}}
     {{- with (index $pages 0) -}}
-      {{- if .Date -}}
-        {{- $firstYear = .Date.Format "2006" -}}
+      {{- with .Date -}}
+        {{- $firstYear = .Format "2006" -}}
       {{- end -}}
     {{- end -}}
-
-    {{- $json := replace ($manifest | jsonify) "<" `\u003c` -}}
-    {{- $json = replace $json ">" `\u003e` -}}
-    {{- $json = replace $json "&" `\u0026` -}}
 
     <div
       class="hive-viewport"
@@ -79,7 +63,8 @@
       <div class="hive-track" data-hive-track></div>
     </div>
 
-    <script type="application/json" data-hive-manifest>{{ $json | safeJS }}</script>
+    {{- /* jsonify escapes <, >, & by default (noHTMLEscape: false); keep that default when using safeJS */ -}}
+    <script type="application/json" data-hive-manifest>{{ $manifest | jsonify | safeJS }}</script>
   {{- else -}}
     <div class="portraits-empty">
       <p>Portrait photographs coming soon.</p>
