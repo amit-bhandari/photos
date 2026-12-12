@@ -1,0 +1,84 @@
+{{- /* Resolves a page's cover image with EXIF AutoOrient + Hugo Pipes resizing/WebP conversion,
+       responsive presets ("landscape", "portrait"), a shared "hive-thumb" preset,
+       or the untouched original image ("original" true), with safe fallbacks. */ -}}
+{{- $p := .page -}}
+{{- $original := .original | default false -}}
+{{- $preset := .preset | default "" -}}
+{{- $process := .process | default "resize 1600x webp q85" -}}
+{{- if eq $preset "hive-thumb" -}}
+  {{- $process = "resize 520x webp q76" -}}
+{{- end -}}
+{{- $cover := $p.Params.cover | default "" -}}
+{{- $result := dict "rel" "" "abs" "" "width" 0 "height" 0 "srcset" "" "subtype" "" -}}
+
+{{- if $cover -}}
+  {{- $cleanCover := strings.TrimPrefix "/" $cover -}}
+  {{- $res := $p.Resources.Get $cleanCover -}}
+  {{- $processable := slice "jpeg" "png" "gif" "webp" "tiff" "bmp" -}}
+  {{- if and $res (eq $res.ResourceType "image") (in $processable $res.MediaType.SubType) -}}
+    {{- $origW := $res.Width -}}
+    {{- $origH := $res.Height -}}
+    {{- with $res.Exif -}}
+      {{- with .Tags.Orientation -}}
+        {{- if in (slice 5 6 7 8) (int .) -}}
+          {{- $origW = $res.Height -}}
+          {{- $origH = $res.Width -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- if $original -}}
+      {{- $result = dict "rel" $res.RelPermalink "abs" $res.Permalink "width" $origW "height" $origH "srcset" "" "subtype" $res.MediaType.SubType -}}
+    {{- else if or (eq $preset "landscape") (eq $preset "portrait") -}}
+      {{- $specs := cond (eq $preset "portrait")
+        (slice (dict "w" 520 "q" 76) (dict "w" 800 "q" 80) (dict "w" 1200 "q" 82))
+        (slice (dict "w" 680 "q" 78) (dict "w" 1120 "q" 80) (dict "w" 1600 "q" 82))
+      -}}
+      {{- $defaultWidth := cond (eq $preset "portrait") 800 1120 -}}
+      {{- $srcsetParts := slice -}}
+      {{- $primary := "" -}}
+      {{- $largest := "" -}}
+      {{- $lastW := 0 -}}
+      {{- range $specs -}}
+        {{- $targetW := .w -}}
+        {{- if gt $targetW $origW -}}
+          {{- $targetW = $origW -}}
+        {{- end -}}
+        {{- if gt $targetW $lastW -}}
+          {{- $lastW = $targetW -}}
+          {{- $proc := printf "resize %dx webp q%d" $targetW .q -}}
+          {{- $out := $res.Filter (slice images.AutoOrient (images.Process $proc)) -}}
+          {{- $srcsetParts = $srcsetParts | append (printf "%s %dw" $out.RelPermalink $out.Width) -}}
+          {{- if or (not $primary) (le $targetW $defaultWidth) -}}
+            {{- $primary = $out -}}
+          {{- end -}}
+          {{- $largest = $out -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if $primary -}}
+        {{- $result = dict
+          "rel" $primary.RelPermalink
+          "abs" $primary.Permalink
+          "width" $largest.Width
+          "height" $largest.Height
+          "srcset" (delimit $srcsetParts ", ")
+          "subtype" $primary.MediaType.SubType
+        -}}
+      {{- end -}}
+    {{- else -}}
+      {{- $filters := slice images.AutoOrient (images.Process $process) -}}
+      {{- $out := $res.Filter $filters -}}
+      {{- $result = dict "rel" $out.RelPermalink "abs" $out.Permalink "width" $out.Width "height" $out.Height "srcset" "" "subtype" $out.MediaType.SubType -}}
+    {{- end -}}
+  {{- else if $res -}}
+    {{- $result = dict "rel" $res.RelPermalink "abs" $res.Permalink "width" 0 "height" 0 "srcset" "" "subtype" $res.MediaType.SubType -}}
+  {{- else if $p.Params.useRelativeCover -}}
+    {{- $result = dict "rel" (printf "%s%s" $p.RelPermalink $cleanCover) "abs" (printf "%s%s" $p.Permalink $cleanCover) "width" 0 "height" 0 "srcset" "" "subtype" "" -}}
+  {{- else if or (hasPrefix $cover "http://") (hasPrefix $cover "https://") -}}
+    {{- $result = dict "rel" $cover "abs" $cover "width" 0 "height" 0 "srcset" "" "subtype" "" -}}
+  {{- else -}}
+    {{- $result = dict "rel" ($cleanCover | relURL) "abs" ($cleanCover | absURL) "width" 0 "height" 0 "srcset" "" "subtype" "" -}}
+  {{- end -}}
+{{- end -}}
+
+{{- return $result -}}

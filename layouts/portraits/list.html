@@ -11,7 +11,7 @@
 
   <div class="tab-panels" data-tab-panels>
     <div class="tab-panel" id="panel-landscape" role="tabpanel" aria-labelledby="tab-landscape" data-panel="landscape" hidden>
-      {{ partial "landscape-feed.html" (dict "context" . "pages" $homePager.Pages "paginator" nil "moreURL" $landscapeMore) }}
+      {{ partial "landscape-feed.html" (dict "context" . "pages" $homePager.Pages "paginator" nil "moreURL" $landscapeMore "isVisible" false) }}
     </div>
     <div class="tab-panel" id="panel-portrait" role="tabpanel" aria-labelledby="tab-portrait" data-panel="portrait">
       {{ partial "portrait-honeycomb.html" (dict "pages" $allPortraits) }}

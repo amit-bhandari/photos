@@ -1,0 +1,77 @@
+{{- $section := .section -}}
+{{- $kind := .kind -}}
+{{- $pages := .pages -}}
+{{- $dateFormat := site.Params.DateFormatSingle | default "Jan 02, 2006" -}}
+{{- $siteSuffix := site.Title -}}
+{{- with site.Params.Subtitle -}}
+  {{- $siteSuffix = printf "%s — %s" $siteSuffix . -}}
+{{- end -}}
+{{- $items := slice -}}
+{{- $indexByUrl := dict -}}
+{{- range $idx, $p := $pages -}}
+  {{- $indexByUrl = merge $indexByUrl (dict $p.RelPermalink $idx) -}}
+  {{- $img := partial "resolve-cover.html" (dict "page" $p "preset" $kind) -}}
+  {{- $imgSrc := $img.rel -}}
+  {{- $imgSrcset := $img.srcset -}}
+  {{- $imgWidth := $img.width -}}
+  {{- $imgHeight := $img.height -}}
+  {{- $coverPosition := "" -}}
+  {{- if eq $kind "portrait" -}}
+    {{- $coverPosition = $p.Params.coverPosition | default "" -}}
+  {{- end -}}
+  {{- $title := $p.Title | plainify | htmlUnescape -}}
+  {{- $titleHtml := $p.Title | markdownify | string -}}
+  {{- $pageTitle := printf "%s :: %s" $title $siteSuffix -}}
+  {{- $item := dict
+    "url" $p.RelPermalink
+    "title" $title
+    "pageTitle" $pageTitle
+    "imgSrc" $imgSrc
+  -}}
+  {{- if $imgSrcset -}}
+    {{- $item = merge $item (dict "imgSrcset" $imgSrcset) -}}
+  {{- end -}}
+  {{- if ne $titleHtml $title -}}
+    {{- $item = merge $item (dict "titleHtml" $titleHtml) -}}
+  {{- end -}}
+  {{- if not $p.Date.IsZero -}}
+    {{- $item = merge $item (dict
+      "date" ($p.Date.Format $dateFormat)
+      "dateIso" ($p.Date.Format "2006-01-02T15:04:05Z07:00")
+    ) -}}
+  {{- end -}}
+  {{- with $p.Params.Author -}}
+    {{- $item = merge $item (dict "author" .) -}}
+  {{- end -}}
+  {{- $tags := slice -}}
+  {{- range ($p.GetTerms "tags") -}}
+    {{- $tags = $tags | append (dict "name" .LinkTitle "url" .RelPermalink) -}}
+  {{- end -}}
+  {{- if gt (len $tags) 0 -}}
+    {{- $item = merge $item (dict "tags" $tags) -}}
+  {{- end -}}
+  {{- if and (gt $imgWidth 0) (gt $imgHeight 0) -}}
+    {{- $item = merge $item (dict "imgWidth" $imgWidth "imgHeight" $imgHeight) -}}
+  {{- end -}}
+  {{- if and $coverPosition (ne $coverPosition "center 25%") -}}
+    {{- $item = merge $item (dict "coverPosition" $coverPosition) -}}
+  {{- end -}}
+  {{- $alt := $p.Params.coverAlt | default $p.Title | plainify | htmlUnescape -}}
+  {{- if ne $alt $title -}}
+    {{- $item = merge $item (dict "alt" $alt) -}}
+  {{- end -}}
+  {{- with $p.Params.coverCaption -}}
+    {{- $item = merge $item (dict "caption" (. | markdownify | string)) -}}
+  {{- end -}}
+  {{- $contentHtml := $p.Content | string -}}
+  {{- if ne (strings.TrimSpace $contentHtml) "" -}}
+    {{- $item = merge $item (dict "contentHtml" $contentHtml) -}}
+  {{- end -}}
+  {{- $items = $items | append $item -}}
+{{- end -}}
+{{- $manifestUrl := "" -}}
+{{- if gt (len $items) 0 -}}
+  {{- $manifest := resources.FromString (printf "data/photo-series-%s.json" $section) ($items | jsonify) | resources.Fingerprint "sha256" -}}
+  {{- $manifestUrl = $manifest.RelPermalink -}}
+{{- end -}}
+{{- return (dict "manifestUrl" $manifestUrl "indexByUrl" $indexByUrl) -}}

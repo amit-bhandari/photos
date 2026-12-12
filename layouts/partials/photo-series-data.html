@@ -1,95 +1,13 @@
 {{- $section := .Section -}}
 {{- $kind := cond (eq $section "portraits") "portrait" "landscape" -}}
 {{- $pages := .CurrentSection.RegularPages -}}
-{{- $currentRel := .RelPermalink -}}
-{{- $dateFormat := site.Params.DateFormatSingle | default "Jan 02, 2006" -}}
-{{- $siteSuffix := site.Title -}}
-{{- with site.Params.Subtitle -}}
-  {{- $siteSuffix = printf "%s — %s" $siteSuffix . -}}
-{{- end -}}
-{{- $currentIndex := -1 -}}
-{{- $items := slice -}}
-{{- range $idx, $p := $pages -}}
-  {{- if eq $p.RelPermalink $currentRel -}}
-    {{- $currentIndex = $idx -}}
-  {{- end -}}
-  {{- $imgSrc := "" -}}
-  {{- $imgWidth := 0 -}}
-  {{- $imgHeight := 0 -}}
-  {{- $placeholderSrc := "" -}}
-  {{- $coverPosition := "" -}}
-  {{- if eq $kind "portrait" -}}
-    {{- $coverPosition = $p.Params.coverPosition | default "" -}}
-    {{- $orig := partial "resolve-cover.html" (dict "page" $p "original" true) -}}
-    {{- $thumb := partial "resolve-cover.html" (dict "page" $p "preset" "hive-thumb") -}}
-    {{- $imgSrc = $orig.rel -}}
-    {{- $imgWidth = $orig.width -}}
-    {{- $imgHeight = $orig.height -}}
-    {{- if and $thumb.rel (eq $orig.subtype "jpeg") (ne $thumb.rel $orig.rel) -}}
-      {{- $placeholderSrc = $thumb.rel -}}
-    {{- end -}}
-  {{- else -}}
-    {{- $img := partial "resolve-cover.html" (dict "page" $p "process" "resize 1600x webp q85") -}}
-    {{- $imgSrc = $img.rel -}}
-    {{- $imgWidth = $img.width -}}
-    {{- $imgHeight = $img.height -}}
-  {{- end -}}
-  {{- $title := $p.Title | plainify | htmlUnescape -}}
-  {{- $titleHtml := $p.Title | markdownify | string -}}
-  {{- $pageTitle := printf "%s :: %s" $title $siteSuffix -}}
-  {{- $item := dict
-    "url" $p.RelPermalink
-    "title" $title
-    "pageTitle" $pageTitle
-    "imgSrc" $imgSrc
-  -}}
-  {{- if ne $titleHtml $title -}}
-    {{- $item = merge $item (dict "titleHtml" $titleHtml) -}}
-  {{- end -}}
-  {{- if not $p.Date.IsZero -}}
-    {{- $item = merge $item (dict
-      "date" ($p.Date.Format $dateFormat)
-      "dateIso" ($p.Date.Format "2006-01-02T15:04:05Z07:00")
-    ) -}}
-  {{- end -}}
-  {{- with $p.Params.Author -}}
-    {{- $item = merge $item (dict "author" .) -}}
-  {{- end -}}
-  {{- $tags := slice -}}
-  {{- range ($p.GetTerms "tags") -}}
-    {{- $tags = $tags | append (dict "name" .LinkTitle "url" .RelPermalink) -}}
-  {{- end -}}
-  {{- if gt (len $tags) 0 -}}
-    {{- $item = merge $item (dict "tags" $tags) -}}
-  {{- end -}}
-  {{- if and (gt $imgWidth 0) (gt $imgHeight 0) -}}
-    {{- $item = merge $item (dict "imgWidth" $imgWidth "imgHeight" $imgHeight) -}}
-  {{- end -}}
-  {{- if $placeholderSrc -}}
-    {{- $item = merge $item (dict "placeholderSrc" $placeholderSrc) -}}
-  {{- end -}}
-  {{- if and $coverPosition (ne $coverPosition "center 25%") -}}
-    {{- $item = merge $item (dict "coverPosition" $coverPosition) -}}
-  {{- end -}}
-  {{- $alt := $p.Params.coverAlt | default $p.Title | plainify | htmlUnescape -}}
-  {{- if ne $alt $title -}}
-    {{- $item = merge $item (dict "alt" $alt) -}}
-  {{- end -}}
-  {{- with $p.Params.coverCaption -}}
-    {{- $item = merge $item (dict "caption" (. | markdownify | string)) -}}
-  {{- end -}}
-  {{- $contentHtml := $p.Content | string -}}
-  {{- if ne (strings.TrimSpace $contentHtml) "" -}}
-    {{- $item = merge $item (dict "contentHtml" $contentHtml) -}}
-  {{- end -}}
-  {{- $items = $items | append $item -}}
-{{- end -}}
-{{- if and (gt (len $items) 0) (ge $currentIndex 0) -}}
-  {{- $manifest := resources.FromString (printf "data/photo-series-%s.json" $section) ($items | jsonify) | resources.Fingerprint "sha256" -}}
+{{- $data := partialCached "photo-series-manifest.html" (dict "section" $section "kind" $kind "pages" $pages) $section -}}
+{{- $currentIndex := index $data.indexByUrl .RelPermalink -}}
+{{- if and $data.manifestUrl (ne $currentIndex nil) -}}
   {{- $meta := dict
     "kind" $kind
     "currentIndex" $currentIndex
-    "manifestUrl" $manifest.RelPermalink
+    "manifestUrl" $data.manifestUrl
   -}}
   {{- with site.Params.WrittenBy -}}
     {{- $meta = merge $meta (dict "writtenBy" .) -}}

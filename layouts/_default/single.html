@@ -38,7 +38,7 @@
     {{ end }}
 
     {{ if .Params.Cover }}
-      {{- $img := partial "resolve-cover.html" (dict "page" . "process" "resize 1600x webp q85") -}}
+      {{- $img := partial "resolve-cover.html" (dict "page" . "preset" "landscape") -}}
       {{- if $img.rel -}}
         {{- $alt := .Params.coverAlt | default .Title | plainify | htmlUnescape -}}
         <figure class="post-cover">
@@ -52,6 +52,7 @@
                   <div class="photo-slide is-current">
                     <img
                       src="{{ $img.rel }}"
+                      {{- if $img.srcset }} srcset="{{ $img.srcset }}" sizes="(max-width: 684px) calc(100vw - 128px), (max-width: 900px) min(calc(100vw - 160px), 500px), min(calc(100vw - 160px), 1120px)"{{- end }}
                       alt="{{ $alt }}"
                       {{- if and $img.width $img.height }} width="{{ $img.width }}" height="{{ $img.height }}"{{- end }}
                       fetchpriority="high"
@@ -67,6 +68,7 @@
           {{- else -}}
             <img
               src="{{ $img.rel }}"
+              {{- if $img.srcset }} srcset="{{ $img.srcset }}" sizes="(max-width: 684px) calc(100vw - 40px), (max-width: 900px) min(calc(100vw - 40px), 620px), min(calc(100vw - 40px), 1240px)"{{- end }}
               alt="{{ $alt }}"
               {{- if and $img.width $img.height }} width="{{ $img.width }}" height="{{ $img.height }}"{{- end }}
               fetchpriority="high"
