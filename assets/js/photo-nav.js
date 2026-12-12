@@ -23,20 +23,16 @@
   } catch { meta = null; }
 
   const isPortrait = Boolean(meta && meta.kind === "portrait");
-  const stageFrame = document.querySelector(isPortrait ? ".portrait-frame" : ".photo-viewport");
+  const postEl = document.querySelector("article.post");
+  const figureEl = postEl && postEl.querySelector("figure.post-cover");
+  const stageFrame = figureEl && figureEl.querySelector(isPortrait ? ".portrait-frame" : ".photo-viewport");
   const hasSeriesMeta = Boolean(
     meta && typeof meta.manifestUrl === "string" && meta.manifestUrl &&
-    Number.isInteger(meta.currentIndex) && meta.currentIndex >= 0 && stageFrame
+    Number.isInteger(meta.currentIndex) && meta.currentIndex >= 0 &&
+    postEl && figureEl && stageFrame
   );
 
-  const writtenBy = (meta && meta.writtenBy) || "Written by";
-  const postEl = document.querySelector("article.post");
-  const figureEl = document.querySelector("figure.post-cover");
-  const prevArrowEl = document.querySelector(".photo-nav--prev");
-  const nextArrowEl = document.querySelector(".photo-nav--next");
-  const paginationEl = document.querySelector(".pagination");
-  const prevPagerEl = document.querySelector(".pagination .button.previous");
-  const nextPagerEl = document.querySelector(".pagination .button.next");
+  const heroSizes = (stageFrame && stageFrame.querySelector("img") && stageFrame.querySelector("img").getAttribute("sizes")) || "";
   const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   const isEmbedded = (() => { try { return window.self !== window.top; } catch { return true; } })();
 
@@ -51,7 +47,15 @@
   let activeTransition = null;
   let idleHandle = null;
   let isFallbackNavigating = false;
-  const preloaded = new Map();
+  const preloadedImages = new Map();
+  const htmlCache = new Map();
+
+  // Seed htmlCache with an offline snapshot of the initial document for instant Back navigation.
+  if (hasSeriesMeta) {
+    const initialDoc = document.implementation.createHTMLDocument(document.title);
+    initialDoc.documentElement.replaceWith(document.documentElement.cloneNode(true));
+    htmlCache.set(normalizePath(window.location.pathname), Promise.resolve(initialDoc));
+  }
 
   const prefersReducedMotion = () => Boolean(reducedMotionQuery.matches);
 
@@ -61,23 +65,35 @@
     postEl.focus({ preventScroll: true });
   };
 
-  const IMAGE_SIZES = isPortrait
-    ? "(max-width: 684px) min(calc(100vw - 128px), 44vh), min(44vh, 460px)"
-    : "(max-width: 684px) calc(100vw - 128px), (max-width: 900px) min(calc(100vw - 160px), 500px), min(calc(100vw - 160px), 1120px)";
+  const fetchPageDoc = (url) => {
+    if (!url) return Promise.resolve(null);
+    const key = normalizePath(url);
+    if (htmlCache.has(key)) return htmlCache.get(key);
+    const promise = fetch(url, { credentials: "same-origin" })
+      .then((res) => (res.ok ? res.text() : null))
+      .then((html) => (html ? new DOMParser().parseFromString(html, "text/html") : null))
+      .catch(() => null);
+    htmlCache.set(key, promise);
+    promise.then((doc) => {
+      if (!doc && htmlCache.get(key) === promise) htmlCache.delete(key);
+    });
+    return promise;
+  };
 
   const preloadItem = (idx) => {
     if (!items || idx < 0 || idx >= items.length) return;
     const item = items[idx];
+    if (item.url) fetchPageDoc(item.url);
     const key = item.imgSrcset || item.imgSrc;
-    if (!key || preloaded.has(key)) return;
+    if (!key || preloadedImages.has(key)) return;
     const img = new Image();
     img.decoding = "async";
     if (item.imgSrcset) {
-      img.sizes = IMAGE_SIZES;
+      if (heroSizes) img.sizes = heroSizes;
       img.srcset = item.imgSrcset;
     }
     if (item.imgSrc) img.src = item.imgSrc;
-    preloaded.set(key, img);
+    preloadedImages.set(key, img);
   };
 
   const scheduleIdle = (fn) => {
@@ -120,154 +136,82 @@
     });
   };
 
-  const syncArrow = (el, dir, item) => {
-    if (!el) return false;
-    if (item) {
-      el.hidden = false;
-      el.href = item.url;
-      el.rel = dir;
-      el.title = item.title;
-      el.setAttribute("aria-label", `${dir === "prev" ? "Previous" : "Next"} photo: ${item.title}`);
-      el.removeAttribute("aria-hidden");
-      el.removeAttribute("tabindex");
-      return false;
+  const NAV_FOCUS_SELECTORS = [
+    ".photo-nav--prev",
+    ".photo-nav--next",
+    ".pagination .button.previous a",
+    ".pagination .button.next a",
+  ];
+
+  const getFocusedNavSelector = () => {
+    const active = document.activeElement;
+    if (!active || !postEl || !postEl.contains(active)) return null;
+    for (const sel of NAV_FOCUS_SELECTORS) {
+      if (active.matches(sel)) return sel;
     }
-    const hadFocus = el === document.activeElement;
-    el.hidden = true;
-    ["href", "rel", "title", "aria-label"].forEach((a) => el.removeAttribute(a));
-    el.setAttribute("aria-hidden", "true");
-    el.setAttribute("tabindex", "-1");
-    return hadFocus;
+    return null;
   };
 
-  const syncPagerButton = (spanEl, item) => {
-    if (!spanEl) return false;
-    const a = spanEl.querySelector("a");
-    const text = spanEl.querySelector(".button__text");
-    if (item) {
-      spanEl.hidden = false;
-      spanEl.removeAttribute("aria-hidden");
-      if (a) {
-        a.href = item.url;
-        a.removeAttribute("aria-hidden");
-        a.removeAttribute("tabindex");
-      }
-      if (text) text.textContent = item.title;
-      return false;
-    }
-    const hadFocus = spanEl.contains(document.activeElement);
-    spanEl.hidden = true;
-    spanEl.setAttribute("aria-hidden", "true");
-    if (a) {
-      a.removeAttribute("href");
-      a.setAttribute("aria-hidden", "true");
-      a.setAttribute("tabindex", "-1");
-    }
-    if (text) text.textContent = "";
-    return hadFocus;
-  };
+  const syncDocumentFromFetched = (doc, fetchedArticle, fetchedFigure, itemUrl) => {
+    const focusedSel = getFocusedNavSelector();
 
-  const syncSlot = (parent, selector, tag, cls, place, show, fill) => {
-    if (!parent) return;
-    let el = parent.querySelector(selector);
-    if (!show) { if (el) el.remove(); return; }
-    if (!el) {
-      el = document.createElement(tag);
-      if (cls) el.className = cls;
-      place(el);
-    }
-    fill(el);
-  };
-
-  const updateMetadata = (idx) => {
-    const item = items[idx];
-    const prevItem = idx > 0 ? items[idx - 1] : null;
-    const nextItem = idx < items.length - 1 ? items[idx + 1] : null;
-
-    if (item.pageTitle) document.title = item.pageTitle;
+    if (doc.title) document.title = doc.title;
     const canonical = document.querySelector('link[rel="canonical"]');
-    if (canonical && item.url) {
-      try { canonical.href = new URL(item.url, window.location.origin).href; } catch { /* ignore */ }
+    const fetchedCanonical = doc.querySelector('link[rel="canonical"]');
+    if (canonical) {
+      if (fetchedCanonical && fetchedCanonical.href) {
+        canonical.href = fetchedCanonical.href;
+      } else if (itemUrl) {
+        try { canonical.href = new URL(itemUrl, window.location.origin).href; } catch { /* ignore */ }
+      }
     }
 
-    const titleEl = postEl && postEl.querySelector("h1.post-title");
-    if (titleEl) {
-      if (item.titleHtml) titleEl.innerHTML = item.titleHtml;
-      else titleEl.textContent = item.title;
+    // Replace siblings before <figure class="post-cover"> (back link, title, meta, tags).
+    while (postEl.firstElementChild && postEl.firstElementChild !== figureEl) {
+      postEl.firstElementChild.remove();
     }
-
-    const metaRow = postEl && postEl.querySelector(".post-meta");
-    syncSlot(metaRow, "time.post-date", "time", "post-date", (el) => metaRow.insertBefore(el, metaRow.firstChild), Boolean(item.date), (el) => {
-      el.textContent = item.date;
-      if (item.dateIso) el.setAttribute("datetime", item.dateIso);
-      else el.removeAttribute("datetime");
-    });
-    syncSlot(metaRow, ".post-author", "span", "post-author", (el) => metaRow.appendChild(el), Boolean(item.author), (el) => {
-      el.textContent = `— ${writtenBy} ${item.author}`;
-    });
-
-    const tags = Array.isArray(item.tags) ? item.tags : [];
-    syncSlot(postEl, ".post-tags", "span", "post-tags", (el) => {
-      if (metaRow && metaRow.parentNode === postEl) metaRow.insertAdjacentElement("afterend", el);
-      else if (figureEl && figureEl.parentNode === postEl) postEl.insertBefore(el, figureEl);
-      else postEl.appendChild(el);
-    }, tags.length > 0, (el) => {
-      el.textContent = "";
-      tags.forEach((tag) => {
-        const a = document.createElement("a");
-        a.href = tag.url;
-        a.textContent = `#${tag.name}`;
-        el.append(a, document.createTextNode("\u00A0"));
-      });
-    });
-
-    syncSlot(figureEl, "figcaption", "figcaption", "center", (el) => figureEl.appendChild(el), Boolean(item.caption), (el) => {
-      el.innerHTML = item.caption;
-    });
-
-    syncSlot(postEl, ".post-content", "div", "post-content", (el) => {
-      if (figureEl && figureEl.parentNode === postEl) figureEl.insertAdjacentElement("afterend", el);
-      else if (paginationEl && paginationEl.parentNode === postEl) postEl.insertBefore(el, paginationEl);
-      else postEl.appendChild(el);
-    }, Boolean((item.contentHtml || "").trim()), (el) => {
-      el.innerHTML = item.contentHtml;
-    });
-
-    if (paginationEl) paginationEl.hidden = !(prevItem || nextItem);
-    const lostFocus = [
-      syncArrow(prevArrowEl, "prev", prevItem),
-      syncArrow(nextArrowEl, "next", nextItem),
-      syncPagerButton(prevPagerEl, prevItem),
-      syncPagerButton(nextPagerEl, nextItem),
-    ].some(Boolean);
-    if (lostFocus) focusPostArticle();
-  };
-
-  const createSlideElement = (item) => {
-    const slide = document.createElement("div");
-    slide.className = "photo-slide";
-
-    const img = document.createElement("img");
-    img.alt = item.alt || item.title || "";
-    if (item.imgWidth > 0 && item.imgHeight > 0) {
-      img.width = item.imgWidth;
-      img.height = item.imgHeight;
+    const beforeFrag = document.createDocumentFragment();
+    for (let el = fetchedArticle.firstElementChild; el && el !== fetchedFigure; el = el.nextElementSibling) {
+      if (el.tagName !== "SCRIPT") beforeFrag.appendChild(document.importNode(el, true));
     }
-    img.setAttribute("fetchpriority", "high");
-    img.decoding = "async";
+    postEl.insertBefore(beforeFrag, figureEl);
 
-    if (isPortrait) {
-      img.className = "portrait-frame__full";
-      img.style.objectPosition = item.coverPosition || "center 25%";
+    // Replace prev/next stage arrows and optional <figcaption> while keeping stageFrame mounted.
+    for (const sideSel of [".photo-stage__side--prev", ".photo-stage__side--next"]) {
+      const curSide = figureEl.querySelector(sideSel);
+      const nextSide = fetchedFigure.querySelector(sideSel);
+      if (curSide && nextSide) {
+        curSide.replaceChildren(...Array.from(nextSide.children, (c) => document.importNode(c, true)));
+      }
     }
-    if (item.imgSrcset) {
-      img.sizes = IMAGE_SIZES;
-      img.srcset = item.imgSrcset;
-    }
-    img.src = item.imgSrc;
+    const curCaption = figureEl.querySelector("figcaption");
+    if (curCaption) curCaption.remove();
+    const nextCaption = fetchedFigure.querySelector("figcaption");
+    if (nextCaption) figureEl.appendChild(document.importNode(nextCaption, true));
 
-    slide.appendChild(img);
-    return { slide, primaryImg: img };
+    // Replace siblings after <figure class="post-cover"> (post-content, pagination), keeping #photo-series-meta.
+    let sibling = figureEl.nextElementSibling;
+    while (sibling) {
+      const next = sibling.nextElementSibling;
+      if (sibling.id !== "photo-series-meta") sibling.remove();
+      sibling = next;
+    }
+    const afterFrag = document.createDocumentFragment();
+    for (let el = fetchedFigure.nextElementSibling; el; el = el.nextElementSibling) {
+      if (el.tagName !== "SCRIPT") afterFrag.appendChild(document.importNode(el, true));
+    }
+    const metaEl = document.getElementById("photo-series-meta");
+    if (metaEl && metaEl.parentNode === postEl) postEl.insertBefore(afterFrag, metaEl);
+    else postEl.appendChild(afterFrag);
+
+    if (focusedSel) {
+      const nextFocused = postEl.querySelector(focusedSel);
+      if (nextFocused && !nextFocused.hidden && !nextFocused.closest("[hidden]")) {
+        nextFocused.focus({ preventScroll: true });
+      } else {
+        focusPostArticle();
+      }
+    }
   };
 
   const swapInstant = (newSlide) => {
@@ -283,16 +227,25 @@
     }
 
     const item = items[targetIndex];
-    if (!item || !item.imgSrc) {
-      if (item && item.url) window.location.assign(item.url);
-      return;
-    }
+    if (!item || !item.url) return;
 
     const dir = direction || (targetIndex > currentIndex ? 1 : -1);
     const myToken = ++navToken;
+
+    const doc = await fetchPageDoc(item.url);
+    if (myToken !== navToken) return;
+
+    const fetchedArticle = doc && doc.querySelector("article.post");
+    const fetchedFigure = fetchedArticle && fetchedArticle.querySelector("figure.post-cover");
+    const fetchedSlide = fetchedFigure && fetchedFigure.querySelector(".photo-slide");
+    if (!doc || !fetchedArticle || !fetchedFigure || !fetchedSlide) {
+      window.location.assign(item.url);
+      return;
+    }
+
     currentIndex = targetIndex;
 
-    if (!options.fromPopState && item.url) {
+    if (!options.fromPopState) {
       updateHistory("pushState", { photoNavIndex: targetIndex, photoNavUrl: item.url }, item.url);
     }
 
@@ -301,11 +254,12 @@
       window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
     }
 
-    const { slide: newSlide, primaryImg } = createSlideElement(item);
+    const newSlide = document.importNode(fetchedSlide, true);
+    const primaryImg = newSlide.querySelector("img");
     await waitForImage(primaryImg, 140);
     if (myToken !== navToken) return;
 
-    updateMetadata(targetIndex);
+    syncDocumentFromFetched(doc, fetchedArticle, fetchedFigure, item.url);
     if (activeTransition) activeTransition.finalize();
 
     if (prefersReducedMotion()) {
@@ -328,8 +282,8 @@
         return;
       }
       const targetWidth = stageFrame.clientWidth;
-      const w = item.imgWidth > 0 ? item.imgWidth : primaryImg.naturalWidth;
-      const h = item.imgHeight > 0 ? item.imgHeight : primaryImg.naturalHeight;
+      const w = item.imgWidth > 0 ? item.imgWidth : (primaryImg ? primaryImg.naturalWidth : 0);
+      const h = item.imgHeight > 0 ? item.imgHeight : (primaryImg ? primaryImg.naturalHeight : 0);
       if (w > 0 && h > 0 && targetWidth > 0) toHeight = Math.round((targetWidth * h) / w);
       stageFrame.style.height = `${Math.round(fromHeight)}px`;
     }
@@ -426,7 +380,7 @@
       return;
     }
 
-    const link = dir < 0 ? prevArrowEl : nextArrowEl;
+    const link = document.querySelector(dir < 0 ? ".photo-nav--prev" : ".photo-nav--next");
     if (link && !link.hidden && link.href) {
       e.preventDefault();
       navigateBy(dir, link.href);
