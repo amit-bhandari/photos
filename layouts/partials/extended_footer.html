@@ -9,7 +9,7 @@
 {{- $contentTypeName := cond $isntDefault (string site.Params.contentTypeName) "posts" -}}
 {{- $isPhotoPage := and .IsPage (or (eq .Type $contentTypeName) (eq .Section "portraits")) -}}
 {{- if $isPhotoPage -}}
-  {{- $photoNavOpts := dict "target" "es2020" -}}
-  {{- $photoNavJs := resources.Get "js/photo-nav.js" | js.Build $photoNavOpts | resources.Minify | resources.Fingerprint "sha256" -}}
+  {{- $photoNavOpts := dict "minify" hugo.IsProduction "target" "es2020" -}}
+  {{- $photoNavJs := resources.Get "js/photo-nav.js" | js.Build $photoNavOpts | resources.Fingerprint "sha256" -}}
   <script src="{{ $photoNavJs.RelPermalink }}" defer></script>
 {{- end -}}

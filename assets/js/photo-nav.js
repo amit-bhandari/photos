@@ -159,13 +159,15 @@
     preloaded.set(src, img);
   };
 
-  const preloadItem = (idx) => {
+  const preloadItem = (idx, placeholderOnly = false) => {
     if (idx < 0 || idx >= items.length) return;
     const item = items[idx];
     if (isPortrait && item.placeholderSrc) {
       preloadUrl(item.placeholderSrc);
     }
-    preloadUrl(item.imgSrc);
+    if (!placeholderOnly) {
+      preloadUrl(item.imgSrc);
+    }
   };
 
   const scheduleIdle = (fn) => {
@@ -197,8 +199,8 @@
     preloadItem(idx - 1);
     preloadItem(idx + 1);
     scheduleIdle(() => {
-      preloadItem(idx - 2);
-      preloadItem(idx + 2);
+      preloadItem(idx - 2, isPortrait);
+      preloadItem(idx + 2, isPortrait);
     });
   };
 
@@ -485,6 +487,7 @@
 
     if (isPortrait) {
       const pos = item.coverPosition || "center 25%";
+      let placeholderImg = null;
       if (item.placeholderSrc) {
         const ph = document.createElement("img");
         ph.className = "portrait-frame__placeholder";
@@ -494,6 +497,7 @@
         ph.decoding = "sync";
         ph.style.objectPosition = pos;
         slide.appendChild(ph);
+        placeholderImg = ph;
       }
 
       const full = document.createElement("img");
@@ -508,7 +512,7 @@
       full.decoding = "async";
       full.style.objectPosition = pos;
       slide.appendChild(full);
-      return { slide, primaryImg: full };
+      return { slide, primaryImg: full, placeholderImg };
     }
 
     const img = document.createElement("img");
@@ -521,7 +525,7 @@
     img.setAttribute("fetchpriority", "high");
     img.decoding = "async";
     slide.appendChild(img);
-    return { slide, primaryImg: img };
+    return { slide, primaryImg: img, placeholderImg: null };
   };
 
   const finalizeActiveTransition = () => {
@@ -559,7 +563,6 @@
       );
     }
 
-    updateMetadata(targetIndex);
     preloadNeighbors(targetIndex);
 
     if (options.scrollToTopIfScrolled && window.scrollY > 120) {
@@ -569,11 +572,15 @@
       });
     }
 
-    const { slide: newSlide, primaryImg } = createSlideElement(item);
-    await waitForImage(primaryImg, 140);
+    const { slide: newSlide, primaryImg, placeholderImg } =
+      createSlideElement(item);
+    const waitImg = isPortrait && placeholderImg ? placeholderImg : primaryImg;
+    const waitTimeout = isPortrait && placeholderImg ? 120 : 140;
+    await waitForImage(waitImg, waitTimeout);
 
     if (myToken !== navToken) return;
 
+    updateMetadata(targetIndex);
     finalizeActiveTransition();
 
     if (prefersReducedMotion()) {
@@ -599,6 +606,13 @@
     let toHeight = 0;
     if (!isPortrait) {
       const fromHeight = stageFrame.getBoundingClientRect().height;
+      if (fromHeight <= 0) {
+        stageFrame.textContent = "";
+        newSlide.className = "photo-slide is-current";
+        stageFrame.appendChild(newSlide);
+        stageFrame.style.height = "";
+        return;
+      }
       const targetWidth = stageFrame.clientWidth;
       if (item.imgWidth > 0 && item.imgHeight > 0 && targetWidth > 0) {
         toHeight = Math.round((targetWidth * item.imgHeight) / item.imgWidth);
@@ -611,9 +625,7 @@
           (targetWidth * primaryImg.naturalHeight) / primaryImg.naturalWidth
         );
       }
-      if (fromHeight > 0) {
-        stageFrame.style.height = `${Math.round(fromHeight)}px`;
-      }
+      stageFrame.style.height = `${Math.round(fromHeight)}px`;
     }
 
     oldSlide.classList.remove("is-current");
@@ -668,13 +680,15 @@
     activeTransition = { finalize };
   };
 
-  if (postEl) {
-    postEl.addEventListener("pointerdown", () => {
+  document.addEventListener(
+    "pointerdown",
+    () => {
       if (typeof window.focus === "function") {
         window.focus();
       }
-    });
-  }
+    },
+    { passive: true }
+  );
 
   document.addEventListener("click", (e) => {
     if (
@@ -683,14 +697,20 @@
       e.metaKey ||
       e.ctrlKey ||
       e.altKey ||
-      e.shiftKey ||
-      !e.target ||
-      typeof e.target.closest !== "function"
+      e.shiftKey
     ) {
       return;
     }
 
-    const arrowLink = e.target.closest(".photo-nav--prev, .photo-nav--next");
+    const targetEl =
+      e.target instanceof Element
+        ? e.target
+        : e.target && e.target.parentElement;
+    if (!targetEl || typeof targetEl.closest !== "function") {
+      return;
+    }
+
+    const arrowLink = targetEl.closest(".photo-nav--prev, .photo-nav--next");
     if (arrowLink) {
       e.preventDefault();
       const dir = arrowLink.classList.contains("photo-nav--prev") ? -1 : 1;
@@ -698,7 +718,7 @@
       return;
     }
 
-    const pagerLink = e.target.closest(
+    const pagerLink = targetEl.closest(
       ".pagination .button.previous a, .pagination .button.next a"
     );
     if (pagerLink) {

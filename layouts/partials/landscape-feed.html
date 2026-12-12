@@ -8,7 +8,7 @@
       <div class="post-meta">
         {{- $permalink := .RelPermalink -}}
         {{ with .Date }}
-          <a class="post-date__link" href="{{ $permalink }}">
+          <a class="post-date__link" href="{{ $permalink }}" tabindex="-1">
             <time class="post-date" datetime="{{ .Format "2006-01-02T15:04:05Z07:00" }}">
               {{ .Format (site.Params.DateFormatList | default "Jan 02, 2006") }}
             </time>
