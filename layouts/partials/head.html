@@ -14,8 +14,6 @@
 {{- if site.Params.analytics.google.SiteVerificationTag }}
 <meta name="google-site-verification" content="{{ site.Params.analytics.google.SiteVerificationTag }}">
 {{- end }}
-<!-- head custom -->
-{{- partial "prepended_head.html" . }}
 
 <!-- Theme CSS (inlined to avoid render-blocking round-trip) -->
 {{- $fonts := resources.Get "css/fonts.scss" | resources.ExecuteAsTemplate "css/fonts.generated.scss" . | css.Sass -}}
@@ -37,9 +35,6 @@
 {{ range .AlternativeOutputFormats -}}
   {{ printf `<link rel="%s" type="%s" href="%s" title="%s" />` .Rel .MediaType.Type .RelPermalink $.Site.Title | safeHTML }}
 {{ end -}}
-
-<!-- head custom -->
-{{- partial "extended_head.html" . }}
 
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-XQ8JZJZRM6"></script>
