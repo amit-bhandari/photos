@@ -299,6 +299,16 @@
   }
 }
 
+.photo-nav[hidden],
+.pagination[hidden],
+.pagination .button[hidden] {
+  display: none;
+}
+
+.pagination .button[hidden] + .button {
+  margin-left: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .post-date__link,
   .post-cover__link img,
