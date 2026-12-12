@@ -2,7 +2,7 @@
 {{- if $img.rel -}}
   {{- $alt := .Params.coverAlt | default .Title | plainify | htmlUnescape -}}
   <figure class="post-cover">
-    <a class="post-cover__link" href="{{ .RelPermalink }}">
+    <a class="post-cover__link" href="{{ .RelPermalink }}" tabindex="-1">
       <img
         src="{{ $img.rel }}"
         alt="{{ $alt }}"
