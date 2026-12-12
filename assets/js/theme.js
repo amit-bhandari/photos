@@ -55,3 +55,46 @@ document.addEventListener("click", (e) => {
     } catch {}
   }
 });
+
+if (document.body.classList.contains("is-photo-view") && !window.__photoNavKeyBound) {
+  window.__photoNavKeyBound = true;
+  let isNavigating = false;
+
+  window.addEventListener("pageshow", () => {
+    isNavigating = false;
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (
+      e.defaultPrevented ||
+      e.isComposing ||
+      e.repeat ||
+      isNavigating ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.shiftKey
+    ) {
+      return;
+    }
+
+    const target = e.target;
+    if (
+      target &&
+      (target.isContentEditable ||
+        /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+    ) {
+      return;
+    }
+
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+
+    const selector = e.key === "ArrowLeft" ? ".photo-nav--prev" : ".photo-nav--next";
+    const link = document.querySelector(selector);
+    if (link && link.href) {
+      e.preventDefault();
+      isNavigating = true;
+      window.location.assign(link.href);
+    }
+  });
+}

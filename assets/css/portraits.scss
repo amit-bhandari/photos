@@ -487,10 +487,14 @@ body.light-theme .hive-viewport:not(.is-dragging):not(.is-panning) .hex-item.is-
     max-width: 100%;
     margin: 20px auto 24px;
 
-    .portrait-frame {
-      position: relative;
+    .photo-stage--portrait {
       width: #{'min(100%, 44vh)'};
       max-width: 460px;
+    }
+
+    .portrait-frame {
+      position: relative;
+      width: 100%;
       aspect-ratio: 9 / 16;
       border-radius: 16px;
       overflow: hidden;

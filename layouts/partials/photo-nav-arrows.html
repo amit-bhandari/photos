@@ -1,0 +1,28 @@
+{{- with .NextInSection -}}
+  {{- $title := .Title | plainify | htmlUnescape -}}
+  <a
+    class="photo-nav photo-nav--prev"
+    href="{{ .RelPermalink }}"
+    rel="prev"
+    aria-label="Previous photo: {{ $title }}"
+    title="{{ $title }}"
+  >
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <polyline points="15 18 9 12 15 6"></polyline>
+    </svg>
+  </a>
+{{- end -}}
+{{- with .PrevInSection -}}
+  {{- $title := .Title | plainify | htmlUnescape -}}
+  <a
+    class="photo-nav photo-nav--next"
+    href="{{ .RelPermalink }}"
+    rel="next"
+    aria-label="Next photo: {{ $title }}"
+    title="{{ $title }}"
+  >
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <polyline points="9 6 15 12 9 18"></polyline>
+    </svg>
+  </a>
+{{- end -}}
