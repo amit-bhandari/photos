@@ -1,8 +1,8 @@
-{{- $kind := cond (eq .Section "portraits") "portrait" "landscape" -}}
+{{- $section := .Section -}}
+{{- $kind := cond (eq $section "portraits") "portrait" "landscape" -}}
 {{- $pages := .CurrentSection.RegularPages -}}
 {{- $currentRel := .RelPermalink -}}
 {{- $dateFormat := site.Params.DateFormatSingle | default "Jan 02, 2006" -}}
-{{- $writtenBy := site.Params.WrittenBy | default "Written by" -}}
 {{- $siteSuffix := site.Title -}}
 {{- with site.Params.Subtitle -}}
   {{- $siteSuffix = printf "%s — %s" $siteSuffix . -}}
@@ -19,7 +19,7 @@
   {{- $placeholderSrc := "" -}}
   {{- $coverPosition := "" -}}
   {{- if eq $kind "portrait" -}}
-    {{- $coverPosition = $p.Params.coverPosition | default "center 25%" -}}
+    {{- $coverPosition = $p.Params.coverPosition | default "" -}}
     {{- $orig := partial "resolve-cover.html" (dict "page" $p "original" true) -}}
     {{- $thumb := partial "resolve-cover.html" (dict "page" $p "preset" "hive-thumb") -}}
     {{- $imgSrc = $orig.rel -}}
@@ -34,50 +34,65 @@
     {{- $imgWidth = $img.width -}}
     {{- $imgHeight = $img.height -}}
   {{- end -}}
+  {{- $title := $p.Title | plainify | htmlUnescape -}}
+  {{- $titleHtml := $p.Title | markdownify | string -}}
+  {{- $pageTitle := printf "%s :: %s" $title $siteSuffix -}}
+  {{- $item := dict
+    "url" $p.RelPermalink
+    "title" $title
+    "pageTitle" $pageTitle
+    "imgSrc" $imgSrc
+  -}}
+  {{- if ne $titleHtml $title -}}
+    {{- $item = merge $item (dict "titleHtml" $titleHtml) -}}
+  {{- end -}}
+  {{- if not $p.Date.IsZero -}}
+    {{- $item = merge $item (dict
+      "date" ($p.Date.Format $dateFormat)
+      "dateIso" ($p.Date.Format "2006-01-02T15:04:05Z07:00")
+    ) -}}
+  {{- end -}}
+  {{- with $p.Params.Author -}}
+    {{- $item = merge $item (dict "author" .) -}}
+  {{- end -}}
   {{- $tags := slice -}}
   {{- range ($p.GetTerms "tags") -}}
     {{- $tags = $tags | append (dict "name" .LinkTitle "url" .RelPermalink) -}}
   {{- end -}}
-  {{- $date := "" -}}
-  {{- $dateIso := "" -}}
-  {{- if not $p.Date.IsZero -}}
-    {{- $date = $p.Date.Format $dateFormat -}}
-    {{- $dateIso = $p.Date.Format "2006-01-02T15:04:05Z07:00" -}}
+  {{- if gt (len $tags) 0 -}}
+    {{- $item = merge $item (dict "tags" $tags) -}}
   {{- end -}}
-  {{- $title := $p.Title | plainify | htmlUnescape -}}
-  {{- $titleHtml := $p.Title | markdownify | string -}}
-  {{- $pageTitle := printf "%s :: %s" $title $siteSuffix -}}
+  {{- if and (gt $imgWidth 0) (gt $imgHeight 0) -}}
+    {{- $item = merge $item (dict "imgWidth" $imgWidth "imgHeight" $imgHeight) -}}
+  {{- end -}}
+  {{- if $placeholderSrc -}}
+    {{- $item = merge $item (dict "placeholderSrc" $placeholderSrc) -}}
+  {{- end -}}
+  {{- if and $coverPosition (ne $coverPosition "center 25%") -}}
+    {{- $item = merge $item (dict "coverPosition" $coverPosition) -}}
+  {{- end -}}
   {{- $alt := $p.Params.coverAlt | default $p.Title | plainify | htmlUnescape -}}
-  {{- $caption := "" -}}
+  {{- if ne $alt $title -}}
+    {{- $item = merge $item (dict "alt" $alt) -}}
+  {{- end -}}
   {{- with $p.Params.coverCaption -}}
-    {{- $caption = . | markdownify | string -}}
+    {{- $item = merge $item (dict "caption" (. | markdownify | string)) -}}
   {{- end -}}
   {{- $contentHtml := $p.Content | string -}}
-  {{- $items = $items | append (dict
-    "url" $p.RelPermalink
-    "title" $title
-    "titleHtml" $titleHtml
-    "pageTitle" $pageTitle
-    "date" $date
-    "dateIso" $dateIso
-    "author" ($p.Params.Author | default "")
-    "tags" $tags
-    "imgSrc" $imgSrc
-    "imgWidth" $imgWidth
-    "imgHeight" $imgHeight
-    "placeholderSrc" $placeholderSrc
-    "coverPosition" $coverPosition
-    "alt" $alt
-    "caption" $caption
-    "contentHtml" $contentHtml
-  ) -}}
+  {{- if ne (strings.TrimSpace $contentHtml) "" -}}
+    {{- $item = merge $item (dict "contentHtml" $contentHtml) -}}
+  {{- end -}}
+  {{- $items = $items | append $item -}}
 {{- end -}}
 {{- if and (gt (len $items) 0) (ge $currentIndex 0) -}}
-  {{- $payload := dict
+  {{- $manifest := resources.FromString (printf "data/photo-series-%s.json" $section) ($items | jsonify) | resources.Fingerprint "sha256" -}}
+  {{- $meta := dict
     "kind" $kind
     "currentIndex" $currentIndex
-    "writtenBy" $writtenBy
-    "items" $items
+    "manifestUrl" $manifest.RelPermalink
   -}}
-  {{- printf `<script type="application/json" id="photo-series-data">%s</script>` ($payload | jsonify) | safeHTML -}}
+  {{- with site.Params.WrittenBy -}}
+    {{- $meta = merge $meta (dict "writtenBy" .) -}}
+  {{- end -}}
+  {{- printf `<script type="application/json" id="photo-series-meta">%s</script>` ($meta | jsonify) | safeHTML -}}
 {{- end -}}

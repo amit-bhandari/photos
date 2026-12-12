@@ -1,20 +1,25 @@
 {{- $dir := .direction -}}
-{{- with .page -}}
-  {{- $title := .Title | plainify | htmlUnescape -}}
-  {{- $isPrev := eq $dir "prev" -}}
-  <a
-    class="photo-nav photo-nav--{{ $dir }}"
+{{- $isPrev := eq $dir "prev" -}}
+{{- $page := .page -}}
+<a
+  class="photo-nav photo-nav--{{ $dir }}"
+  {{- with $page -}}
+    {{- $title := .Title | plainify | htmlUnescape }}
     href="{{ .RelPermalink }}"
     rel="{{ $dir }}"
     aria-label="{{ if $isPrev }}Previous{{ else }}Next{{ end }} photo: {{ $title }}"
     title="{{ $title }}"
-  >
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-      {{- if $isPrev -}}
-        <polyline points="15 18 9 12 15 6"></polyline>
-      {{- else -}}
-        <polyline points="9 6 15 12 9 18"></polyline>
-      {{- end -}}
-    </svg>
-  </a>
-{{- end -}}
+  {{- else }}
+    hidden
+    aria-hidden="true"
+    tabindex="-1"
+  {{- end }}
+>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    {{- if $isPrev -}}
+      <polyline points="15 18 9 12 15 6"></polyline>
+    {{- else -}}
+      <polyline points="9 6 15 12 9 18"></polyline>
+    {{- end -}}
+  </svg>
+</a>
