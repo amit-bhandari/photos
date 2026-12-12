@@ -42,7 +42,25 @@
       {{- if $img.rel -}}
         {{- $alt := .Params.coverAlt | default .Title | plainify | htmlUnescape -}}
         <figure class="post-cover">
-          <div class="photo-stage photo-stage--landscape">
+          {{- if eq .Type $contentTypeName -}}
+            <div class="photo-stage photo-stage--landscape">
+              <div class="photo-stage__side photo-stage__side--prev">
+                {{ partial "photo-nav-arrow.html" (dict "direction" "prev" "page" .NextInSection) }}
+              </div>
+              <div class="photo-stage__media">
+                <img
+                  src="{{ $img.rel }}"
+                  alt="{{ $alt }}"
+                  {{- if and $img.width $img.height }} width="{{ $img.width }}" height="{{ $img.height }}"{{- end }}
+                  fetchpriority="high"
+                  decoding="async"
+                />
+              </div>
+              <div class="photo-stage__side photo-stage__side--next">
+                {{ partial "photo-nav-arrow.html" (dict "direction" "next" "page" .PrevInSection) }}
+              </div>
+            </div>
+          {{- else -}}
             <img
               src="{{ $img.rel }}"
               alt="{{ $alt }}"
@@ -50,10 +68,7 @@
               fetchpriority="high"
               decoding="async"
             />
-            {{- if eq .Type $contentTypeName -}}
-              {{ partial "photo-nav-arrows.html" . }}
-            {{- end -}}
-          </div>
+          {{- end -}}
 
           {{ if .Params.coverCaption }}
             <figcaption class="center">{{ .Params.coverCaption | markdownify }}</figcaption>

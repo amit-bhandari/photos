@@ -86,20 +86,53 @@
 }
 
 .photo-stage {
-  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+
+  @media ($phone) {
+    gap: 8px;
+  }
+
+  &__side {
+    flex: 0 0 44px;
+    width: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    @media ($phone) {
+      flex: 0 0 36px;
+      width: 36px;
+    }
+  }
 
   &--landscape {
-    width: fit-content;
-    max-width: 100%;
-    margin: 0 auto;
+    .photo-stage__media {
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: calc(100% - 120px);
+      display: flex;
+      justify-content: center;
+
+      @media ($phone) {
+        max-width: calc(100% - 88px);
+      }
+
+      img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        margin: 0;
+      }
+    }
   }
 }
 
 .photo-nav {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 3;
+  position: static;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -108,11 +141,9 @@
   padding: 0;
   border-radius: 999px;
   color: var(--color);
-  background: var(--hive-pill-bg);
+  background: var(--background-secondary);
   border: 1px solid var(--border-color);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
   text-decoration: none;
   cursor: pointer;
   user-select: none;
@@ -121,22 +152,9 @@
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 
-  &--prev {
-    left: 14px;
-  }
-
-  &--next {
-    right: 14px;
-  }
-
   @media ($phone) {
-    &--prev {
-      left: 10px;
-    }
-
-    &--next {
-      right: 10px;
-    }
+    width: 36px;
+    height: 36px;
   }
 
   svg {
@@ -144,19 +162,24 @@
     height: 20px;
     display: block;
     flex-shrink: 0;
+
+    @media ($phone) {
+      width: 18px;
+      height: 18px;
+    }
   }
 
   @media (hover: hover) {
     &:hover {
       background: var(--background);
       border-color: var(--color);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
-      transform: translateY(-50%) scale(1.06);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+      transform: scale(1.06);
     }
   }
 
   &:active {
-    transform: translateY(-50%) scale(0.92);
+    transform: scale(0.92);
   }
 
   &:focus-visible {

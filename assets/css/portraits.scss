@@ -488,8 +488,15 @@ body.light-theme .hive-viewport:not(.is-dragging):not(.is-panning) .hex-item.is-
     margin: 20px auto 24px;
 
     .photo-stage--portrait {
-      width: #{'min(100%, 44vh)'};
-      max-width: 460px;
+      .photo-stage__media {
+        flex: 0 0 auto;
+        width: #{'min(calc(100% - 120px), 44vh)'};
+        max-width: 460px;
+
+        @media ($phone) {
+          width: #{'min(calc(100% - 88px), 44vh)'};
+        }
+      }
     }
 
     .portrait-frame {
