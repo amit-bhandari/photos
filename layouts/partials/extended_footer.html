@@ -11,5 +11,5 @@
 {{- if $isPhotoPage -}}
   {{- $photoNavOpts := dict "target" "es2020" -}}
   {{- $photoNavJs := resources.Get "js/photo-nav.js" | js.Build $photoNavOpts | resources.Minify | resources.Fingerprint "sha256" -}}
-  <script src="{{ $photoNavJs.RelPermalink }}" integrity="{{ $photoNavJs.Data.Integrity }}" crossorigin="anonymous" defer></script>
+  <script src="{{ $photoNavJs.RelPermalink }}" defer></script>
 {{- end -}}

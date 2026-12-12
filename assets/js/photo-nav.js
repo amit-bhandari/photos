@@ -100,6 +100,31 @@
   const reducedMotionQuery = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
   );
+  const isEmbedded = (() => {
+    try {
+      return window.self !== window.top;
+    } catch {
+      return true;
+    }
+  })();
+
+  const safeReplaceState = (state, url) => {
+    if (isEmbedded) return;
+    try {
+      window.history.replaceState(state, "", url);
+    } catch {
+      // Ignore history restrictions in embedded/opaque contexts
+    }
+  };
+
+  const safePushState = (state, url) => {
+    if (isEmbedded || !url) return;
+    try {
+      window.history.pushState(state, "", url);
+    } catch {
+      // Ignore history restrictions in embedded/opaque contexts
+    }
+  };
 
   let currentIndex = series.currentIndex;
   let navToken = 0;
@@ -528,9 +553,8 @@
     currentIndex = targetIndex;
 
     if (!options.fromPopState && item.url) {
-      window.history.pushState(
+      safePushState(
         { photoNavIndex: targetIndex, photoNavUrl: item.url },
-        "",
         item.url
       );
     }
@@ -644,14 +668,6 @@
     activeTransition = { finalize };
   };
 
-  window.history.replaceState(
-    { photoNavIndex: currentIndex, photoNavUrl: items[currentIndex].url },
-    "",
-    window.location.href
-  );
-
-  preloadNeighbors(currentIndex);
-
   if (postEl) {
     postEl.addEventListener("pointerdown", () => {
       if (typeof window.focus === "function") {
@@ -667,7 +683,9 @@
       e.metaKey ||
       e.ctrlKey ||
       e.altKey ||
-      e.shiftKey
+      e.shiftKey ||
+      !e.target ||
+      typeof e.target.closest !== "function"
     ) {
       return;
     }
@@ -728,4 +746,11 @@
       goTo(targetIndex, dir, { fromPopState: true });
     }
   });
+
+  safeReplaceState(
+    { photoNavIndex: currentIndex, photoNavUrl: items[currentIndex].url },
+    window.location.href
+  );
+
+  preloadNeighbors(currentIndex);
 })();
