@@ -37,6 +37,7 @@
       {{- $defaultWidth := cond (eq $preset "portrait") 800 1120 -}}
       {{- $srcsetParts := slice -}}
       {{- $primary := "" -}}
+      {{- $largest := "" -}}
       {{- $lastW := 0 -}}
       {{- range $specs -}}
         {{- $targetW := .w -}}
@@ -51,14 +52,15 @@
           {{- if or (not $primary) (le $targetW $defaultWidth) -}}
             {{- $primary = $out -}}
           {{- end -}}
+          {{- $largest = $out -}}
         {{- end -}}
       {{- end -}}
       {{- if $primary -}}
         {{- $result = dict
           "rel" $primary.RelPermalink
           "abs" $primary.Permalink
-          "width" $primary.Width
-          "height" $primary.Height
+          "width" $largest.Width
+          "height" $largest.Height
           "srcset" (delimit $srcsetParts ", ")
           "subtype" $primary.MediaType.SubType
         -}}
