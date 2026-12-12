@@ -335,15 +335,15 @@
       const style = window.getComputedStyle(section);
       const parsedW = parseFloat(style.getPropertyValue("--hex-w")) || 176;
       const parsedGap = parseFloat(style.getPropertyValue("--hex-gap")) || 10;
-      const maxCardH = Math.max(180, nextVpH - 28);
       let computedHoverH;
       if (window.innerWidth <= 600) {
-        const maxMobileH = Math.max(180, nextVpH - 52);
+        const maxMobileH = Math.max(180, nextVpH - 104);
         const maxMobileW = Math.max(180, Math.min(nextVpW - 32, nextVpW * 0.74));
         computedHoverH = Math.min(540, maxMobileH, maxMobileW / 0.5625);
       } else {
-        const baseHoverH = window.innerWidth <= 1120 ? 352 : 416;
-        computedHoverH = Math.min(baseHoverH, maxCardH);
+        const maxWebH = Math.max(180, nextVpH - 104);
+        const baseHoverH = window.innerWidth <= 1120 ? 540 : 600;
+        computedHoverH = Math.min(baseHoverH, maxWebH);
       }
       const computedHoverW = computedHoverH * 0.5625;
       const nextStep = parsedW + parsedGap;
@@ -399,6 +399,7 @@
       const screenX = vpWidth * 0.5 + (wc.x - camX);
       const screenY = vpHeight * 0.5 + (wc.y - camY);
       const margin = 12;
+      const topMargin = window.innerWidth <= 684 ? 68 : 74;
       let nudgeX = 0;
       let nudgeY = 0;
 
@@ -408,8 +409,8 @@
         nudgeX = Math.floor((vpWidth - margin) - (screenX + hoverW * 0.5));
       }
 
-      if (screenY - hoverH * 0.5 < margin) {
-        nudgeY = Math.ceil(margin - (screenY - hoverH * 0.5));
+      if (screenY - hoverH * 0.5 < topMargin) {
+        nudgeY = Math.ceil(topMargin - (screenY - hoverH * 0.5));
       } else if (screenY + hoverH * 0.5 > vpHeight - margin) {
         nudgeY = Math.floor((vpHeight - margin) - (screenY + hoverH * 0.5));
       }
@@ -547,6 +548,8 @@
       const ry = Math.max(hexH * 0.85, vpHeight * 0.5 - hexH * 0.38);
       const fadeStart = 0.60;
       const fadeEnd = 1.06;
+      const minOpacity = 0.22;
+      const minScale = 0.88;
 
       for (let i = 0; i < total; i++) {
         const wc = worldCoords[i];
@@ -578,13 +581,13 @@
           let op = 1;
           let sc = 1;
           if (d >= fadeEnd) {
-            op = 0;
-            sc = 0.84;
+            op = minOpacity;
+            sc = minScale;
           } else if (d > fadeStart) {
             const t = (d - fadeStart) / (fadeEnd - fadeStart);
             const smooth = t * t * (3 - 2 * t);
-            op = 1 - smooth;
-            sc = 1 - 0.16 * smooth;
+            op = 1 - (1 - minOpacity) * smooth;
+            sc = 1 - (1 - minScale) * smooth;
           }
 
           const opStr = op.toFixed(3);
@@ -597,9 +600,11 @@
             node.dataset.sc = scStr;
             node.style.setProperty("--hive-scale", scStr);
           }
-          const fadedOut = op < 0.08;
-          node.classList.toggle("is-faded-out", fadedOut);
-          node.tabIndex = fadedOut ? -1 : 0;
+          const offscreen =
+            Math.abs(dx) > vpWidth * 0.5 + hexW * 0.5 ||
+            Math.abs(dy) > vpHeight * 0.5 + hexH * 0.5;
+          node.classList.toggle("is-faded-out", offscreen);
+          node.tabIndex = offscreen ? -1 : 0;
         }
       }
 

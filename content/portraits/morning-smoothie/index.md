@@ -1,8 +1,8 @@
 +++
-title = "Pune Morning Chai"
+title = "Morning Smoothie"
 date = 2023-02-05T09:26:46+05:30
 draft = false
-cover = "pune-morning-chai.jpg"
+cover = "morning-smoothie.jpg"
 useRelativeCover = true
 coverPosition = "center center"
 +++

@@ -10,7 +10,7 @@
 {{- $preset := .preset | default "" -}}
 {{- $process := .process | default "resize 1600x webp q85" -}}
 {{- if eq $preset "hive-thumb" -}}
-  {{- $process = "resize 440x webp q76" -}}
+  {{- $process = "resize 520x webp q76" -}}
 {{- end -}}
 {{- $cover := $p.Params.cover | default "" -}}
 {{- $result := dict "rel" "" "abs" "" "width" 0 "height" 0 "subtype" "" -}}

@@ -60,6 +60,24 @@ $morph-ease: cubic-bezier(0.22, 1, 0.36, 1);
 body.is-portrait-mode {
   overflow: hidden;
 
+  .header--dock {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 60;
+    background: transparent;
+    pointer-events: none;
+
+    .section-tabs__dock {
+      pointer-events: auto;
+      background: var(--dock-float-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);
+    }
+  }
+
   .container {
     height: 100vh;
     height: 100dvh;
@@ -92,7 +110,8 @@ body.is-portrait-mode {
   --hex-w: 176px;
   --hex-h: calc(var(--hex-w) * 1.1547005);
   --hex-gap: 10px;
-  --hex-hover-h: #{'min(416px, calc(100vh - 120px))'};
+  --hex-hover-h: #{'min(600px, calc(100vh - 104px))'};
+  --hex-hover-h: #{'min(600px, calc(100dvh - 104px))'};
   --hex-hover-w: calc(var(--hex-hover-h) * 0.5625); /* exact 9:16 */
 
   width: 100%;
@@ -105,14 +124,15 @@ body.is-portrait-mode {
   @media (max-width: 1120px) {
     --hex-w: 152px;
     --hex-gap: 8px;
-    --hex-hover-h: #{'min(352px, calc(100vh - 110px))'};
+    --hex-hover-h: #{'min(540px, calc(100vh - 104px))'};
+    --hex-hover-h: #{'min(540px, calc(100dvh - 104px))'};
   }
 
   @media (max-width: 600px) {
     --hex-w: 132px;
     --hex-gap: 8px;
-    --hex-hover-h: #{'min(540px, calc(100vh - 120px), calc(74vw * 1.7778))'};
-    --hex-hover-h: #{'min(540px, calc(100dvh - 120px), calc(74vw * 1.7778))'};
+    --hex-hover-h: #{'min(540px, calc(100vh - 104px), calc(74vw * 1.7778))'};
+    --hex-hover-h: #{'min(540px, calc(100dvh - 104px), calc(74vw * 1.7778))'};
   }
 }
 
@@ -165,13 +185,17 @@ body.is-portrait-mode {
 
 .hive-controls {
   position: absolute;
-  top: 14px;
+  top: 72px;
   left: 20px;
   z-index: 40;
   display: flex;
   align-items: center;
   gap: 8px;
   pointer-events: none;
+
+  @media ($phone) {
+    top: 66px;
+  }
 }
 
 .hive-year,
