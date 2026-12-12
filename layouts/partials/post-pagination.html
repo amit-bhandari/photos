@@ -1,0 +1,23 @@
+{{- $prev := .prev -}}
+{{- $next := .next -}}
+{{- $heading := .heading | default (site.Params.ReadOtherPosts | default "Read other posts") -}}
+<div class="pagination"{{ if not (or $prev $next) }} hidden{{ end }}>
+  <div class="pagination__title">
+    <span class="pagination__title-h">{{ $heading }}</span>
+    <hr />
+  </div>
+  <div class="pagination__buttons">
+    <span class="button previous"{{ if not $prev }} hidden aria-hidden="true"{{ end }}>
+      <a{{ with $prev }} href="{{ .RelPermalink }}"{{ else }} aria-hidden="true" tabindex="-1"{{ end }}>
+        <span class="button__icon">←</span>
+        <span class="button__text">{{ with $prev }}{{ .Title }}{{ end }}</span>
+      </a>
+    </span>
+    <span class="button next"{{ if not $next }} hidden aria-hidden="true"{{ end }}>
+      <a{{ with $next }} href="{{ .RelPermalink }}"{{ else }} aria-hidden="true" tabindex="-1"{{ end }}>
+        <span class="button__text">{{ with $next }}{{ .Title }}{{ end }}</span>
+        <span class="button__icon">→</span>
+      </a>
+    </span>
+  </div>
+</div>

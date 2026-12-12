@@ -1,5 +1,5 @@
 {{- /* Resolves a page's cover image with EXIF AutoOrient + Hugo Pipes resizing/WebP conversion,
-       responsive presets ("landscape", "portrait"), a shared "hive-thumb" preset,
+       responsive presets ("landscape", "portrait"), shared single-size presets ("hive-thumb", "social"),
        or the untouched original image ("original" true), with safe fallbacks. */ -}}
 {{- $p := .page -}}
 {{- $original := .original | default false -}}
@@ -7,9 +7,19 @@
 {{- $process := .process | default "resize 1600x webp q85" -}}
 {{- if eq $preset "hive-thumb" -}}
   {{- $process = "resize 520x webp q76" -}}
+{{- else if eq $preset "social" -}}
+  {{- $process = "resize 1200x jpeg q85" -}}
 {{- end -}}
 {{- $cover := $p.Params.cover | default "" -}}
-{{- $result := dict "rel" "" "abs" "" "width" 0 "height" 0 "srcset" "" "subtype" "" -}}
+{{- $sizes := "" -}}
+{{- $feedSizes := "" -}}
+{{- if eq $preset "portrait" -}}
+  {{- $sizes = "(max-width: 684px) min(calc(100vw - 128px), 44vh), min(44vh, 460px)" -}}
+{{- else if eq $preset "landscape" -}}
+  {{- $sizes = "(max-width: 684px) calc(100vw - 128px), (max-width: 900px) min(calc(100vw - 160px), 500px), min(calc(100vw - 160px), 1120px)" -}}
+  {{- $feedSizes = "(max-width: 684px) calc(100vw - 40px), (max-width: 900px) min(calc(100vw - 40px), 620px), min(calc(100vw - 40px), 1240px)" -}}
+{{- end -}}
+{{- $result := dict "rel" "" "abs" "" "width" 0 "height" 0 "srcset" "" "sizes" $sizes "feedSizes" $feedSizes "subtype" "" -}}
 
 {{- if $cover -}}
   {{- $cleanCover := strings.TrimPrefix "/" $cover -}}
@@ -28,7 +38,7 @@
     {{- end -}}
 
     {{- if $original -}}
-      {{- $result = dict "rel" $res.RelPermalink "abs" $res.Permalink "width" $origW "height" $origH "srcset" "" "subtype" $res.MediaType.SubType -}}
+      {{- $result = dict "rel" $res.RelPermalink "abs" $res.Permalink "width" $origW "height" $origH "srcset" "" "sizes" "" "feedSizes" "" "subtype" $res.MediaType.SubType -}}
     {{- else if or (eq $preset "landscape") (eq $preset "portrait") -}}
       {{- $specs := cond (eq $preset "portrait")
         (slice (dict "w" 520 "q" 76) (dict "w" 800 "q" 80) (dict "w" 1200 "q" 82))
@@ -62,22 +72,24 @@
           "width" $largest.Width
           "height" $largest.Height
           "srcset" (delimit $srcsetParts ", ")
+          "sizes" $sizes
+          "feedSizes" $feedSizes
           "subtype" $primary.MediaType.SubType
         -}}
       {{- end -}}
     {{- else -}}
       {{- $filters := slice images.AutoOrient (images.Process $process) -}}
       {{- $out := $res.Filter $filters -}}
-      {{- $result = dict "rel" $out.RelPermalink "abs" $out.Permalink "width" $out.Width "height" $out.Height "srcset" "" "subtype" $out.MediaType.SubType -}}
+      {{- $result = dict "rel" $out.RelPermalink "abs" $out.Permalink "width" $out.Width "height" $out.Height "srcset" "" "sizes" "" "feedSizes" "" "subtype" $out.MediaType.SubType -}}
     {{- end -}}
   {{- else if $res -}}
-    {{- $result = dict "rel" $res.RelPermalink "abs" $res.Permalink "width" 0 "height" 0 "srcset" "" "subtype" $res.MediaType.SubType -}}
+    {{- $result = dict "rel" $res.RelPermalink "abs" $res.Permalink "width" 0 "height" 0 "srcset" "" "sizes" "" "feedSizes" "" "subtype" $res.MediaType.SubType -}}
   {{- else if $p.Params.useRelativeCover -}}
-    {{- $result = dict "rel" (printf "%s%s" $p.RelPermalink $cleanCover) "abs" (printf "%s%s" $p.Permalink $cleanCover) "width" 0 "height" 0 "srcset" "" "subtype" "" -}}
+    {{- $result = dict "rel" (printf "%s%s" $p.RelPermalink $cleanCover) "abs" (printf "%s%s" $p.Permalink $cleanCover) "width" 0 "height" 0 "srcset" "" "sizes" "" "feedSizes" "" "subtype" "" -}}
   {{- else if or (hasPrefix $cover "http://") (hasPrefix $cover "https://") -}}
-    {{- $result = dict "rel" $cover "abs" $cover "width" 0 "height" 0 "srcset" "" "subtype" "" -}}
+    {{- $result = dict "rel" $cover "abs" $cover "width" 0 "height" 0 "srcset" "" "sizes" "" "feedSizes" "" "subtype" "" -}}
   {{- else -}}
-    {{- $result = dict "rel" ($cleanCover | relURL) "abs" ($cleanCover | absURL) "width" 0 "height" 0 "srcset" "" "subtype" "" -}}
+    {{- $result = dict "rel" ($cleanCover | relURL) "abs" ($cleanCover | absURL) "width" 0 "height" 0 "srcset" "" "sizes" "" "feedSizes" "" "subtype" "" -}}
   {{- end -}}
 {{- end -}}
 

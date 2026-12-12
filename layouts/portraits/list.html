@@ -1,9 +1,6 @@
 {{ define "main" }}
-  {{- $isntDefault := not (or (eq (trim site.Params.contentTypeName " ") "posts") (eq (trim site.Params.contentTypeName " ") "")) -}}
-  {{- $contentTypeName := cond $isntDefault (string site.Params.contentTypeName) "posts" -}}
-
   {{- $allPortraits := where site.RegularPages "Section" "portraits" -}}
-  {{- $homePager := site.Home.Paginate (where site.RegularPages "Type" $contentTypeName) -}}
+  {{- $homePager := partial "home-paginator.html" site.Home -}}
   {{- $landscapeMore := "" -}}
   {{- if $homePager.HasNext -}}
     {{- $landscapeMore = $homePager.Next.URL -}}

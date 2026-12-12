@@ -1,10 +1,8 @@
-{{- $isntDefault := not (or (eq (trim site.Params.contentTypeName " ") "posts") (eq (trim site.Params.contentTypeName " ") "")) -}}
-{{- $contentTypeName := cond $isntDefault (string site.Params.contentTypeName) "posts" -}}
-{{- $isPortrait := eq .Section "portraits" -}}
-{{- $isLandscape := or .IsHome (eq .Section $contentTypeName) -}}
+{{- $flags := partial "page-flags.html" . -}}
+{{- $isPortrait := $flags.isPortrait -}}
+{{- $isLandscape := $flags.isLandscape -}}
 {{- $activeTab := cond $isPortrait "portrait" (cond $isLandscape "landscape" "none") -}}
-{{- $isHomePageOne := and .IsHome (eq .Paginator.PageNumber 1) -}}
-{{- $isGalleryPage := or $isHomePageOne (and (eq .Kind "section") (eq .Section "portraits")) -}}
+{{- $isGalleryPage := $flags.isGalleryPage -}}
 {{- $landscapeURL := site.Home.RelPermalink -}}
 {{- $portraitsPage := site.GetPage "/portraits" -}}
 {{- $portraitURL := cond (ne $portraitsPage nil) $portraitsPage.RelPermalink ("portraits/" | relURL) -}}

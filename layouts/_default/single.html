@@ -1,9 +1,15 @@
 {{ define "main" }}
-  {{- $isntDefault := not (or (eq (trim site.Params.contentTypeName " ") "posts") (eq (trim site.Params.contentTypeName " ") "")) -}}
-  {{- $contentTypeName := cond $isntDefault (string site.Params.contentTypeName) "posts" -}}
+  {{- $flags := partial "page-flags.html" . -}}
+  {{- $isPortrait := $flags.isPortrait -}}
+  {{- $isPhotoPage := $flags.isPhotoPage -}}
+  {{- $isLandscapePost := eq .Type $flags.contentTypeName -}}
 
-  <article class="post post--single">
-    {{- if eq .Type $contentTypeName -}}
+  <article class="post {{ if $isPortrait }}post--portrait{{ else }}post--single{{ end }}">
+    {{- if $isPortrait -}}
+      <div class="portrait-back">
+        <a href="{{ .CurrentSection.RelPermalink }}" class="portrait-back__link">← Back to Portraits</a>
+      </div>
+    {{- else if $isLandscapePost -}}
       <div class="photo-back">
         <a href="{{ site.Home.RelPermalink }}" class="photo-back__link">← Back to Landscapes</a>
       </div>
@@ -16,7 +22,7 @@
           {{ .Format (site.Params.DateFormatSingle | default "Jan 02, 2006") }}
         </time>
       {{ end }}
-      {{ if and .Date (eq .Type $contentTypeName) site.Params.LastModDisplay }}
+      {{ if and .Date $isLandscapePost site.Params.LastModDisplay }}
         {{ partial "lastmod.html" . }}
       {{ end }}
 
@@ -24,7 +30,7 @@
         <span class="post-author">— {{ site.Params.WrittenBy | default "Written by" }} {{ . }}</span>
       {{ end }}
 
-      {{ if site.Params.ShowReadingTime }}
+      {{ if and (not $isPortrait) site.Params.ShowReadingTime }}
         <span class="post-read-time">— {{ .ReadingTime }} {{ site.Params.MinuteReadingTime | default "min read" }}</span>
       {{ end }}
     </div>
@@ -37,26 +43,30 @@
       </span>
     {{ end }}
 
-    {{ if .Params.Cover }}
-      {{- $img := partial "resolve-cover.html" (dict "page" . "preset" "landscape") -}}
+    {{ if .Params.cover }}
+      {{- $preset := cond $isPortrait "portrait" "landscape" -}}
+      {{- $img := partial "resolve-cover.html" (dict "page" . "preset" $preset) -}}
       {{- if $img.rel -}}
         {{- $alt := .Params.coverAlt | default .Title | plainify | htmlUnescape -}}
-        <figure class="post-cover">
-          {{- if eq .Type $contentTypeName -}}
-            <div class="photo-stage photo-stage--landscape">
+        <figure class="post-cover{{ if $isPortrait }} post-cover--portrait{{ end }}">
+          {{- if $isPhotoPage -}}
+            {{- $pos := .Params.coverPosition | default "center 25%" -}}
+            <div class="photo-stage photo-stage--{{ $preset }}">
               <div class="photo-stage__side photo-stage__side--prev">
                 {{ partial "photo-nav-arrow.html" (dict "direction" "prev" "page" .NextInSection) }}
               </div>
               <div class="photo-stage__media">
-                <div class="photo-viewport">
+                <div class="{{ if $isPortrait }}portrait-frame{{ else }}photo-viewport{{ end }}">
                   <div class="photo-slide is-current">
                     <img
+                      {{- if $isPortrait }} class="portrait-frame__full"{{- end }}
                       src="{{ $img.rel }}"
-                      {{- if $img.srcset }} srcset="{{ $img.srcset }}" sizes="(max-width: 684px) calc(100vw - 128px), (max-width: 900px) min(calc(100vw - 160px), 500px), min(calc(100vw - 160px), 1120px)"{{- end }}
+                      {{- if $img.srcset }} srcset="{{ $img.srcset }}" sizes="{{ $img.sizes }}"{{- end }}
                       alt="{{ $alt }}"
                       {{- if and $img.width $img.height }} width="{{ $img.width }}" height="{{ $img.height }}"{{- end }}
                       fetchpriority="high"
                       decoding="async"
+                      {{- if $isPortrait }} style="object-position: {{ $pos }};"{{- end }}
                     />
                   </div>
                 </div>
@@ -68,7 +78,7 @@
           {{- else -}}
             <img
               src="{{ $img.rel }}"
-              {{- if $img.srcset }} srcset="{{ $img.srcset }}" sizes="(max-width: 684px) calc(100vw - 40px), (max-width: 900px) min(calc(100vw - 40px), 620px), min(calc(100vw - 40px), 1240px)"{{- end }}
+              {{- if $img.srcset }} srcset="{{ $img.srcset }}" sizes="{{ $img.feedSizes }}"{{- end }}
               alt="{{ $alt }}"
               {{- if and $img.width $img.height }} width="{{ $img.width }}" height="{{ $img.height }}"{{- end }}
               fetchpriority="high"
@@ -89,29 +99,9 @@
       </div>
     {{ end }}
 
-    {{ if eq .Type $contentTypeName }}
-      {{- $prev := .NextInSection -}}
-      {{- $next := .PrevInSection -}}
-      <div class="pagination"{{ if not (or $prev $next) }} hidden{{ end }}>
-        <div class="pagination__title">
-          <span class="pagination__title-h">{{ site.Params.ReadOtherPosts | default "Read other posts" }}</span>
-          <hr />
-        </div>
-        <div class="pagination__buttons">
-          <span class="button previous"{{ if not $prev }} hidden aria-hidden="true"{{ end }}>
-            <a{{ with $prev }} href="{{ .RelPermalink }}"{{ else }} aria-hidden="true" tabindex="-1"{{ end }}>
-              <span class="button__icon">←</span>
-              <span class="button__text">{{ with $prev }}{{ .Title }}{{ end }}</span>
-            </a>
-          </span>
-          <span class="button next"{{ if not $next }} hidden aria-hidden="true"{{ end }}>
-            <a{{ with $next }} href="{{ .RelPermalink }}"{{ else }} aria-hidden="true" tabindex="-1"{{ end }}>
-              <span class="button__text">{{ with $next }}{{ .Title }}{{ end }}</span>
-              <span class="button__icon">→</span>
-            </a>
-          </span>
-        </div>
-      </div>
+    {{ if $isPhotoPage }}
+      {{- $heading := cond $isPortrait "More portraits" (site.Params.ReadOtherPosts | default "Read other posts") -}}
+      {{ partial "post-pagination.html" (dict "prev" .NextInSection "next" .PrevInSection "heading" $heading) }}
       {{ partial "photo-series-data.html" . }}
     {{ end }}
   </article>
