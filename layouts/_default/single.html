@@ -48,13 +48,17 @@
                 {{ partial "photo-nav-arrow.html" (dict "direction" "prev" "page" .NextInSection) }}
               </div>
               <div class="photo-stage__media">
-                <img
-                  src="{{ $img.rel }}"
-                  alt="{{ $alt }}"
-                  {{- if and $img.width $img.height }} width="{{ $img.width }}" height="{{ $img.height }}"{{- end }}
-                  fetchpriority="high"
-                  decoding="async"
-                />
+                <div class="photo-viewport">
+                  <div class="photo-slide is-current">
+                    <img
+                      src="{{ $img.rel }}"
+                      alt="{{ $alt }}"
+                      {{- if and $img.width $img.height }} width="{{ $img.width }}" height="{{ $img.height }}"{{- end }}
+                      fetchpriority="high"
+                      decoding="async"
+                    />
+                  </div>
+                </div>
               </div>
               <div class="photo-stage__side photo-stage__side--next">
                 {{ partial "photo-nav-arrow.html" (dict "direction" "next" "page" .PrevInSection) }}
@@ -110,6 +114,7 @@
           </div>
         </div>
       {{ end }}
+      {{ partial "photo-series-data.html" . }}
     {{ end }}
   </article>
 {{ end }}

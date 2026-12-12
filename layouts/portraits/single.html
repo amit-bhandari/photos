@@ -38,26 +38,28 @@
             </div>
             <div class="photo-stage__media">
               <div class="portrait-frame">
-                {{- if and $thumb.rel (eq $orig.subtype "jpeg") (ne $thumb.rel $orig.rel) }}
+                <div class="photo-slide is-current">
+                  {{- if and $thumb.rel (eq $orig.subtype "jpeg") (ne $thumb.rel $orig.rel) }}
+                    <img
+                      class="portrait-frame__placeholder"
+                      src="{{ $thumb.rel }}"
+                      alt=""
+                      aria-hidden="true"
+                      {{- if and $thumb.width $thumb.height }} width="{{ $thumb.width }}" height="{{ $thumb.height }}"{{- end }}
+                      decoding="sync"
+                      style="object-position: {{ $pos }};"
+                    />
+                  {{- end }}
                   <img
-                    class="portrait-frame__placeholder"
-                    src="{{ $thumb.rel }}"
-                    alt=""
-                    aria-hidden="true"
-                    {{- if and $thumb.width $thumb.height }} width="{{ $thumb.width }}" height="{{ $thumb.height }}"{{- end }}
-                    decoding="sync"
+                    class="portrait-frame__full"
+                    src="{{ $orig.rel }}"
+                    alt="{{ $alt }}"
+                    {{- if and $orig.width $orig.height }} width="{{ $orig.width }}" height="{{ $orig.height }}"{{- end }}
+                    fetchpriority="high"
+                    decoding="async"
                     style="object-position: {{ $pos }};"
                   />
-                {{- end }}
-                <img
-                  class="portrait-frame__full"
-                  src="{{ $orig.rel }}"
-                  alt="{{ $alt }}"
-                  {{- if and $orig.width $orig.height }} width="{{ $orig.width }}" height="{{ $orig.height }}"{{- end }}
-                  fetchpriority="high"
-                  decoding="async"
-                  style="object-position: {{ $pos }};"
-                />
+                </div>
               </div>
             </div>
             <div class="photo-stage__side photo-stage__side--next">
@@ -104,5 +106,6 @@
         </div>
       </div>
     {{ end }}
+    {{ partial "photo-series-data.html" . }}
   </article>
 {{ end }}
