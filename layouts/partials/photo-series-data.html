@@ -1,0 +1,83 @@
+{{- $kind := cond (eq .Section "portraits") "portrait" "landscape" -}}
+{{- $pages := .CurrentSection.RegularPages -}}
+{{- $currentRel := .RelPermalink -}}
+{{- $dateFormat := site.Params.DateFormatSingle | default "Jan 02, 2006" -}}
+{{- $writtenBy := site.Params.WrittenBy | default "Written by" -}}
+{{- $siteSuffix := site.Title -}}
+{{- with site.Params.Subtitle -}}
+  {{- $siteSuffix = printf "%s — %s" $siteSuffix . -}}
+{{- end -}}
+{{- $currentIndex := -1 -}}
+{{- $items := slice -}}
+{{- range $idx, $p := $pages -}}
+  {{- if eq $p.RelPermalink $currentRel -}}
+    {{- $currentIndex = $idx -}}
+  {{- end -}}
+  {{- $imgSrc := "" -}}
+  {{- $imgWidth := 0 -}}
+  {{- $imgHeight := 0 -}}
+  {{- $placeholderSrc := "" -}}
+  {{- $coverPosition := "" -}}
+  {{- if eq $kind "portrait" -}}
+    {{- $coverPosition = $p.Params.coverPosition | default "center 25%" -}}
+    {{- $orig := partial "resolve-cover.html" (dict "page" $p "original" true) -}}
+    {{- $thumb := partial "resolve-cover.html" (dict "page" $p "preset" "hive-thumb") -}}
+    {{- $imgSrc = $orig.rel -}}
+    {{- $imgWidth = $orig.width -}}
+    {{- $imgHeight = $orig.height -}}
+    {{- if and $thumb.rel (eq $orig.subtype "jpeg") (ne $thumb.rel $orig.rel) -}}
+      {{- $placeholderSrc = $thumb.rel -}}
+    {{- end -}}
+  {{- else -}}
+    {{- $img := partial "resolve-cover.html" (dict "page" $p "process" "resize 1600x webp q85") -}}
+    {{- $imgSrc = $img.rel -}}
+    {{- $imgWidth = $img.width -}}
+    {{- $imgHeight = $img.height -}}
+  {{- end -}}
+  {{- $tags := slice -}}
+  {{- range ($p.GetTerms "tags") -}}
+    {{- $tags = $tags | append (dict "name" .LinkTitle "url" .RelPermalink) -}}
+  {{- end -}}
+  {{- $date := "" -}}
+  {{- $dateIso := "" -}}
+  {{- if not $p.Date.IsZero -}}
+    {{- $date = $p.Date.Format $dateFormat -}}
+    {{- $dateIso = $p.Date.Format "2006-01-02T15:04:05Z07:00" -}}
+  {{- end -}}
+  {{- $title := $p.Title | plainify | htmlUnescape -}}
+  {{- $titleHtml := $p.Title | markdownify | string -}}
+  {{- $pageTitle := printf "%s :: %s" $title $siteSuffix -}}
+  {{- $alt := $p.Params.coverAlt | default $p.Title | plainify | htmlUnescape -}}
+  {{- $caption := "" -}}
+  {{- with $p.Params.coverCaption -}}
+    {{- $caption = . | markdownify | string -}}
+  {{- end -}}
+  {{- $contentHtml := $p.Content | string -}}
+  {{- $items = $items | append (dict
+    "url" $p.RelPermalink
+    "title" $title
+    "titleHtml" $titleHtml
+    "pageTitle" $pageTitle
+    "date" $date
+    "dateIso" $dateIso
+    "author" ($p.Params.Author | default "")
+    "tags" $tags
+    "imgSrc" $imgSrc
+    "imgWidth" $imgWidth
+    "imgHeight" $imgHeight
+    "placeholderSrc" $placeholderSrc
+    "coverPosition" $coverPosition
+    "alt" $alt
+    "caption" $caption
+    "contentHtml" $contentHtml
+  ) -}}
+{{- end -}}
+{{- if and (gt (len $items) 0) (ge $currentIndex 0) -}}
+  {{- $payload := dict
+    "kind" $kind
+    "currentIndex" $currentIndex
+    "writtenBy" $writtenBy
+    "items" $items
+  -}}
+  {{- printf `<script type="application/json" id="photo-series-data">%s</script>` ($payload | jsonify) | safeHTML -}}
+{{- end -}}

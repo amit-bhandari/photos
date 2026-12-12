@@ -32,27 +32,39 @@
       {{- $alt := .Params.coverAlt | default .Title | plainify | htmlUnescape -}}
       {{- if $orig.rel -}}
         <figure class="post-cover post-cover--portrait">
-          <div class="portrait-frame">
-            {{- if and $thumb.rel (eq $orig.subtype "jpeg") (ne $thumb.rel $orig.rel) }}
-              <img
-                class="portrait-frame__placeholder"
-                src="{{ $thumb.rel }}"
-                alt=""
-                aria-hidden="true"
-                {{- if and $thumb.width $thumb.height }} width="{{ $thumb.width }}" height="{{ $thumb.height }}"{{- end }}
-                decoding="sync"
-                style="object-position: {{ $pos }};"
-              />
-            {{- end }}
-            <img
-              class="portrait-frame__full"
-              src="{{ $orig.rel }}"
-              alt="{{ $alt }}"
-              {{- if and $orig.width $orig.height }} width="{{ $orig.width }}" height="{{ $orig.height }}"{{- end }}
-              fetchpriority="high"
-              decoding="async"
-              style="object-position: {{ $pos }};"
-            />
+          <div class="photo-stage photo-stage--portrait">
+            <div class="photo-stage__side photo-stage__side--prev">
+              {{ partial "photo-nav-arrow.html" (dict "direction" "prev" "page" .NextInSection) }}
+            </div>
+            <div class="photo-stage__media">
+              <div class="portrait-frame">
+                <div class="photo-slide is-current">
+                  {{- if and $thumb.rel (eq $orig.subtype "jpeg") (ne $thumb.rel $orig.rel) }}
+                    <img
+                      class="portrait-frame__placeholder"
+                      src="{{ $thumb.rel }}"
+                      alt=""
+                      aria-hidden="true"
+                      {{- if and $thumb.width $thumb.height }} width="{{ $thumb.width }}" height="{{ $thumb.height }}"{{- end }}
+                      decoding="sync"
+                      style="object-position: {{ $pos }};"
+                    />
+                  {{- end }}
+                  <img
+                    class="portrait-frame__full"
+                    src="{{ $orig.rel }}"
+                    alt="{{ $alt }}"
+                    {{- if and $orig.width $orig.height }} width="{{ $orig.width }}" height="{{ $orig.height }}"{{- end }}
+                    fetchpriority="high"
+                    decoding="async"
+                    style="object-position: {{ $pos }};"
+                  />
+                </div>
+              </div>
+            </div>
+            <div class="photo-stage__side photo-stage__side--next">
+              {{ partial "photo-nav-arrow.html" (dict "direction" "next" "page" .PrevInSection) }}
+            </div>
           </div>
 
           {{ if .Params.coverCaption }}
@@ -94,5 +106,6 @@
         </div>
       </div>
     {{ end }}
+    {{ partial "photo-series-data.html" . }}
   </article>
 {{ end }}

@@ -38,7 +38,47 @@
     {{ end }}
 
     {{ if .Params.Cover }}
-      {{ partial "postcover.html" . }}
+      {{- $img := partial "resolve-cover.html" (dict "page" . "process" "resize 1600x webp q85") -}}
+      {{- if $img.rel -}}
+        {{- $alt := .Params.coverAlt | default .Title | plainify | htmlUnescape -}}
+        <figure class="post-cover">
+          {{- if eq .Type $contentTypeName -}}
+            <div class="photo-stage photo-stage--landscape">
+              <div class="photo-stage__side photo-stage__side--prev">
+                {{ partial "photo-nav-arrow.html" (dict "direction" "prev" "page" .NextInSection) }}
+              </div>
+              <div class="photo-stage__media">
+                <div class="photo-viewport">
+                  <div class="photo-slide is-current">
+                    <img
+                      src="{{ $img.rel }}"
+                      alt="{{ $alt }}"
+                      {{- if and $img.width $img.height }} width="{{ $img.width }}" height="{{ $img.height }}"{{- end }}
+                      fetchpriority="high"
+                      decoding="async"
+                    />
+                  </div>
+                </div>
+              </div>
+              <div class="photo-stage__side photo-stage__side--next">
+                {{ partial "photo-nav-arrow.html" (dict "direction" "next" "page" .PrevInSection) }}
+              </div>
+            </div>
+          {{- else -}}
+            <img
+              src="{{ $img.rel }}"
+              alt="{{ $alt }}"
+              {{- if and $img.width $img.height }} width="{{ $img.width }}" height="{{ $img.height }}"{{- end }}
+              fetchpriority="high"
+              decoding="async"
+            />
+          {{- end -}}
+
+          {{ if .Params.coverCaption }}
+            <figcaption class="center">{{ .Params.coverCaption | markdownify }}</figcaption>
+          {{ end }}
+        </figure>
+      {{- end -}}
     {{ end }}
 
     {{ if .Content }}
@@ -74,6 +114,7 @@
           </div>
         </div>
       {{ end }}
+      {{ partial "photo-series-data.html" . }}
     {{ end }}
   </article>
 {{ end }}

@@ -2,13 +2,15 @@
 {{- if $img.rel -}}
   {{- $alt := .Params.coverAlt | default .Title | plainify | htmlUnescape -}}
   <figure class="post-cover">
-    <img
-      src="{{ $img.rel }}"
-      alt="{{ $alt }}"
-      {{- if and $img.width $img.height }} width="{{ $img.width }}" height="{{ $img.height }}"{{- end }}
-      loading="lazy"
-      decoding="async"
-    />
+    <a class="post-cover__link" href="{{ .RelPermalink }}">
+      <img
+        src="{{ $img.rel }}"
+        alt="{{ $alt }}"
+        {{- if and $img.width $img.height }} width="{{ $img.width }}" height="{{ $img.height }}"{{- end }}
+        loading="lazy"
+        decoding="async"
+      />
+    </a>
 
     {{ if .Params.coverCaption }}
       <figcaption class="center">{{ .Params.coverCaption | markdownify }}</figcaption>
