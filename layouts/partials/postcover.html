@@ -1,19 +1,31 @@
-{{- $img := partial "resolve-cover.html" (dict "page" . "process" "resize 1600x webp q85") -}}
+{{- $p := . -}}
+{{- $isVisible := true -}}
+{{- $idx := 99 -}}
+{{- if reflect.IsMap . -}}
+  {{- $p = .page -}}
+  {{- $isVisible = cond (isset . "isVisible") .isVisible true -}}
+  {{- $idx = cond (isset . "index") .index 99 -}}
+{{- end -}}
+{{- $eager := and $isVisible (le $idx 1) -}}
+{{- $highPriority := and $isVisible (eq $idx 0) -}}
+{{- $img := partial "resolve-cover.html" (dict "page" $p "preset" "landscape") -}}
 {{- if $img.rel -}}
-  {{- $alt := .Params.coverAlt | default .Title | plainify | htmlUnescape -}}
+  {{- $alt := $p.Params.coverAlt | default $p.Title | plainify | htmlUnescape -}}
   <figure class="post-cover">
-    <a class="post-cover__link" href="{{ .RelPermalink }}" tabindex="-1">
+    <a class="post-cover__link" href="{{ $p.RelPermalink }}" tabindex="-1">
       <img
         src="{{ $img.rel }}"
+        {{- if $img.srcset }} srcset="{{ $img.srcset }}" sizes="(max-width: 684px) calc(100vw - 40px), (max-width: 900px) min(calc(100vw - 40px), 620px), min(calc(100vw - 40px), 1240px)"{{- end }}
         alt="{{ $alt }}"
         {{- if and $img.width $img.height }} width="{{ $img.width }}" height="{{ $img.height }}"{{- end }}
-        loading="lazy"
+        {{- if $eager }} loading="eager"{{ else }} loading="lazy"{{- end }}
+        {{- if $highPriority }} fetchpriority="high"{{ end }}
         decoding="async"
       />
     </a>
 
-    {{ if .Params.coverCaption }}
-      <figcaption class="center">{{ .Params.coverCaption | markdownify }}</figcaption>
+    {{ if $p.Params.coverCaption }}
+      <figcaption class="center">{{ $p.Params.coverCaption | markdownify }}</figcaption>
     {{ end }}
   </figure>
 {{- end -}}

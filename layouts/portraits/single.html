@@ -27,10 +27,9 @@
 
     {{ if .Params.cover }}
       {{- $pos := .Params.coverPosition | default "center 25%" -}}
-      {{- $orig := partial "resolve-cover.html" (dict "page" . "original" true) -}}
-      {{- $thumb := partial "resolve-cover.html" (dict "page" . "preset" "hive-thumb") -}}
+      {{- $img := partial "resolve-cover.html" (dict "page" . "preset" "portrait") -}}
       {{- $alt := .Params.coverAlt | default .Title | plainify | htmlUnescape -}}
-      {{- if $orig.rel -}}
+      {{- if $img.rel -}}
         <figure class="post-cover post-cover--portrait">
           <div class="photo-stage photo-stage--portrait">
             <div class="photo-stage__side photo-stage__side--prev">
@@ -39,22 +38,12 @@
             <div class="photo-stage__media">
               <div class="portrait-frame">
                 <div class="photo-slide is-current">
-                  {{- if and $thumb.rel (eq $orig.subtype "jpeg") (ne $thumb.rel $orig.rel) }}
-                    <img
-                      class="portrait-frame__placeholder"
-                      src="{{ $thumb.rel }}"
-                      alt=""
-                      aria-hidden="true"
-                      {{- if and $thumb.width $thumb.height }} width="{{ $thumb.width }}" height="{{ $thumb.height }}"{{- end }}
-                      decoding="sync"
-                      style="object-position: {{ $pos }};"
-                    />
-                  {{- end }}
                   <img
                     class="portrait-frame__full"
-                    src="{{ $orig.rel }}"
+                    src="{{ $img.rel }}"
+                    {{- if $img.srcset }} srcset="{{ $img.srcset }}" sizes="(max-width: 684px) min(calc(100vw - 128px), 44vh), min(44vh, 460px)"{{- end }}
                     alt="{{ $alt }}"
-                    {{- if and $orig.width $orig.height }} width="{{ $orig.width }}" height="{{ $orig.height }}"{{- end }}
+                    {{- if and $img.width $img.height }} width="{{ $img.width }}" height="{{ $img.height }}"{{- end }}
                     fetchpriority="high"
                     decoding="async"
                     style="object-position: {{ $pos }};"

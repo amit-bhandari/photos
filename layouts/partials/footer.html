@@ -1,0 +1,19 @@
+<footer class="footer">
+  <div class="footer__inner">
+    {{ if $.Site.Copyright }}
+      <div class="copyright copyright--user">{{ $.Site.Copyright | safeHTML }}</div>
+    {{ else }}
+      {{ partial "logo.html" . }}
+      <div class="copyright">
+        <span>© {{ now.Year }} Powered by <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a></span>
+        <span><a href="https://github.com/panr/hugo-theme-hello-friend" target="_blank">Theme</a> made by <a href="https://github.com/panr" target="_blank">panr</a></span>
+      </div>
+    {{ end }}
+  </div>
+</footer>
+
+{{- $themeOpts := dict "minify" hugo.IsProduction "target" "es2020" -}}
+{{- $theme := resources.Get "js/theme.js" | js.Build $themeOpts | resources.Fingerprint "sha256" -}}
+<script src="{{ $theme.RelPermalink }}" integrity="{{ $theme.Data.Integrity }}" crossorigin="anonymous" defer></script>
+
+{{- partial "extended_footer.html" . }}

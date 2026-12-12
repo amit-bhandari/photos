@@ -61,19 +61,23 @@
     postEl.focus({ preventScroll: true });
   };
 
-  const preloadUrl = (src) => {
-    if (!src || preloaded.has(src)) return;
-    const img = new Image();
-    img.decoding = "async";
-    img.src = src;
-    preloaded.set(src, img);
-  };
+  const IMAGE_SIZES = isPortrait
+    ? "(max-width: 684px) min(calc(100vw - 128px), 44vh), min(44vh, 460px)"
+    : "(max-width: 684px) calc(100vw - 128px), (max-width: 900px) min(calc(100vw - 160px), 500px), min(calc(100vw - 160px), 1120px)";
 
-  const preloadItem = (idx, placeholderOnly = false) => {
+  const preloadItem = (idx) => {
     if (!items || idx < 0 || idx >= items.length) return;
     const item = items[idx];
-    if (isPortrait && item.placeholderSrc) preloadUrl(item.placeholderSrc);
-    if (!placeholderOnly) preloadUrl(item.imgSrc);
+    const key = item.imgSrcset || item.imgSrc;
+    if (!key || preloaded.has(key)) return;
+    const img = new Image();
+    img.decoding = "async";
+    if (item.imgSrcset) {
+      img.sizes = IMAGE_SIZES;
+      img.srcset = item.imgSrcset;
+    }
+    if (item.imgSrc) img.src = item.imgSrc;
+    preloaded.set(key, img);
   };
 
   const scheduleIdle = (fn) => {
@@ -85,13 +89,15 @@
       : setTimeout(run, 150);
   };
 
-  const preloadNeighbors = (idx) => {
+  const preloadNeighbors = (idx, immediateOnly = false) => {
     preloadItem(idx - 1);
     preloadItem(idx + 1);
-    scheduleIdle(() => {
-      preloadItem(idx - 2, isPortrait);
-      preloadItem(idx + 2, isPortrait);
-    });
+    if (!immediateOnly) {
+      scheduleIdle(() => {
+        preloadItem(idx - 2);
+        preloadItem(idx + 2);
+      });
+    }
   };
 
   const waitForImage = (img, timeoutMs = 140) => {
@@ -242,7 +248,6 @@
     slide.className = "photo-slide";
 
     const img = document.createElement("img");
-    img.src = item.imgSrc;
     img.alt = item.alt || item.title || "";
     if (item.imgWidth > 0 && item.imgHeight > 0) {
       img.width = item.imgWidth;
@@ -251,25 +256,18 @@
     img.setAttribute("fetchpriority", "high");
     img.decoding = "async";
 
-    let placeholderImg = null;
     if (isPortrait) {
-      const pos = item.coverPosition || "center 25%";
-      if (item.placeholderSrc) {
-        placeholderImg = document.createElement("img");
-        placeholderImg.className = "portrait-frame__placeholder";
-        placeholderImg.src = item.placeholderSrc;
-        placeholderImg.alt = "";
-        placeholderImg.setAttribute("aria-hidden", "true");
-        placeholderImg.decoding = "sync";
-        placeholderImg.style.objectPosition = pos;
-        slide.appendChild(placeholderImg);
-      }
       img.className = "portrait-frame__full";
-      img.style.objectPosition = pos;
+      img.style.objectPosition = item.coverPosition || "center 25%";
     }
+    if (item.imgSrcset) {
+      img.sizes = IMAGE_SIZES;
+      img.srcset = item.imgSrcset;
+    }
+    img.src = item.imgSrc;
 
     slide.appendChild(img);
-    return { slide, primaryImg: img, placeholderImg };
+    return { slide, primaryImg: img };
   };
 
   const swapInstant = (newSlide) => {
@@ -303,9 +301,8 @@
       window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
     }
 
-    const { slide: newSlide, primaryImg, placeholderImg } = createSlideElement(item);
-    const usePlaceholder = Boolean(isPortrait && placeholderImg);
-    await waitForImage(usePlaceholder ? placeholderImg : primaryImg, usePlaceholder ? 120 : 140);
+    const { slide: newSlide, primaryImg } = createSlideElement(item);
+    await waitForImage(primaryImg, 140);
     if (myToken !== navToken) return;
 
     updateMetadata(targetIndex);
@@ -451,12 +448,40 @@
     }
   });
 
+  const scheduleInitialPreload = () => {
+    const heroImg = stageFrame && stageFrame.querySelector("img");
+    const run = () => preloadNeighbors(currentIndex, true);
+    if (!heroImg || (heroImg.complete && heroImg.naturalWidth > 0)) {
+      run();
+      return;
+    }
+    let done = false;
+    const timer = setTimeout(() => {
+      if (!done) {
+        done = true;
+        heroImg.removeEventListener("load", finish);
+        heroImg.removeEventListener("error", finish);
+        run();
+      }
+    }, 2000);
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      heroImg.removeEventListener("load", finish);
+      heroImg.removeEventListener("error", finish);
+      run();
+    };
+    heroImg.addEventListener("load", finish, { once: true });
+    heroImg.addEventListener("error", finish, { once: true });
+  };
+
   if (hasSeriesMeta) {
     updateHistory("replaceState", { photoNavIndex: currentIndex, photoNavUrl: window.location.pathname }, window.location.href);
     manifestPromise.then((list) => {
       if (!list) return;
       updateHistory("replaceState", { photoNavIndex: currentIndex, photoNavUrl: list[currentIndex].url }, window.location.href);
-      preloadNeighbors(currentIndex);
+      scheduleInitialPreload();
     });
   }
 })();
