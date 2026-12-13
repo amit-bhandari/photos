@@ -9,8 +9,5 @@
     "currentIndex" $currentIndex
     "manifestUrl" $data.manifestUrl
   -}}
-  {{- with site.Params.WrittenBy -}}
-    {{- $meta = merge $meta (dict "writtenBy" .) -}}
-  {{- end -}}
   {{- printf `<script type="application/json" id="photo-series-meta">%s</script>` ($meta | jsonify) | safeHTML -}}
 {{- end -}}

@@ -1,8 +1,11 @@
 baseURL: "https://amit-bhandari.github.io/photos/"
 languageCode: "en-us"
 title: "Amit Bhandari"
-theme: ["hello-friend"]
 timeout: "600s"
+module:
+  hugoVersion:
+    extended: true
+    min: "0.143.0"
 pagination:
   pagerSize: 10
 caches:

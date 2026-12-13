@@ -15,7 +15,7 @@
     <a class="post-cover__link" href="{{ $p.RelPermalink }}" tabindex="-1">
       <img
         src="{{ $img.rel }}"
-        {{- if $img.srcset }} srcset="{{ $img.srcset }}" sizes="(max-width: 684px) calc(100vw - 40px), (max-width: 900px) min(calc(100vw - 40px), 620px), min(calc(100vw - 40px), 1240px)"{{- end }}
+        {{- if $img.srcset }} srcset="{{ $img.srcset }}" sizes="{{ $img.feedSizes }}"{{- end }}
         alt="{{ $alt }}"
         {{- if and $img.width $img.height }} width="{{ $img.width }}" height="{{ $img.height }}"{{- end }}
         {{- if $eager }} loading="eager"{{ else }} loading="lazy"{{- end }}

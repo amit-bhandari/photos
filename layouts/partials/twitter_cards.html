@@ -3,7 +3,7 @@
 <meta name="twitter:title" content="{{ if .Title }}{{ .Title }}{{ else }}{{ site.Title }}{{ end }}">
 <meta name="twitter:description" content="{{ .Description | default "Photos by Amit Bhandari" }}">
 {{- if .Params.cover }}
-  {{- $img := partial "resolve-cover.html" (dict "page" . "process" "resize 1200x jpeg q85") -}}
+  {{- $img := partial "resolve-cover.html" (dict "page" . "preset" "social") -}}
   {{- if $img.abs }}
 <meta name="twitter:image" content="{{ $img.abs }}">
 <meta property="og:image" content="{{ $img.abs }}">

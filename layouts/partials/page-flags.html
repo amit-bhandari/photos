@@ -1,0 +1,20 @@
+{{- /* Shared page classification flags to avoid duplicating contentTypeName and gallery/photo checks. */ -}}
+{{- $raw := trim (site.Params.contentTypeName | default "") " " -}}
+{{- $contentTypeName := cond (ne $raw "") $raw "posts" -}}
+{{- $isPortrait := eq .Section "portraits" -}}
+{{- $isLandscape := or .IsHome (eq .Section $contentTypeName) -}}
+{{- $isPhotoPage := and .IsPage (or (eq .Type $contentTypeName) $isPortrait) -}}
+{{- $isHomePageOne := false -}}
+{{- if .IsHome -}}
+  {{- $homePager := partial "home-paginator.html" . -}}
+  {{- $isHomePageOne = eq $homePager.PageNumber 1 -}}
+{{- end -}}
+{{- $isGalleryPage := or $isHomePageOne (and (eq .Kind "section") $isPortrait) -}}
+{{- return (dict
+  "contentTypeName" $contentTypeName
+  "isPortrait" $isPortrait
+  "isLandscape" $isLandscape
+  "isPhotoPage" $isPhotoPage
+  "isHomePageOne" $isHomePageOne
+  "isGalleryPage" $isGalleryPage
+) -}}

@@ -1,10 +1,6 @@
-{{- $isntDefault := not (or (eq (trim site.Params.contentTypeName " ") "posts") (eq (trim site.Params.contentTypeName " ") "")) -}}
-{{- $contentTypeName := cond $isntDefault (string site.Params.contentTypeName) "posts" -}}
-{{- /* Initialize Home pagination here (before header.html reads .Paginator.PageNumber) so pagination.pagerSize in hugo.yaml is honored consistently. */ -}}
-{{- if .IsHome -}}
-  {{- $_ := .Paginate (where site.RegularPages "Type" $contentTypeName) -}}
-{{- end -}}
-{{- $isPhotoPage := and .IsPage (or (eq .Type $contentTypeName) (eq .Section "portraits")) -}}
+{{- /* page-flags.html initializes Home pagination before header.html reads .Paginator.PageNumber. */ -}}
+{{- $flags := partial "page-flags.html" . -}}
+{{- $isPhotoPage := $flags.isPhotoPage -}}
 {{- $portraitCount := len (where site.RegularPages "Section" "portraits") -}}
 <!DOCTYPE html>
 <html lang="{{ site.Language.LanguageCode | default site.Language.Lang }}">
