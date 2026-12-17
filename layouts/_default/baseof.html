@@ -1,7 +1,8 @@
 {{- /* page-flags.html initializes Home pagination before header.html reads .Paginator.PageNumber. */ -}}
 {{- $flags := partial "page-flags.html" . -}}
 {{- $isPhotoPage := $flags.isPhotoPage -}}
-{{- $portraitCount := len (where site.RegularPages "Section" "portraits") -}}
+{{- $allPortraits := where site.RegularPages "Section" "portraits" -}}
+{{- $portraitCount := len $allPortraits -}}
 <!DOCTYPE html>
 <html lang="{{ site.Language.LanguageCode | default site.Language.Lang }}">
   <head>
@@ -12,7 +13,7 @@
         {{ site.Title }}{{ with site.Params.Subtitle }} — {{ . }}{{ end }}{{ end }}
       </title>
     {{ end }}
-    {{ partial "head.html" . }}
+    {{ partial "head.html" (dict "page" . "flags" $flags "allPortraits" $allPortraits) }}
   </head>
   {{- $bodyClasses := slice -}}
   {{- with site.Params.defaultTheme -}}
@@ -25,6 +26,7 @@
     {{- $bodyClasses = $bodyClasses | append "is-photo-view" -}}
   {{- end -}}
   <body{{ if gt (len $bodyClasses) 0 }} class="{{ delimit $bodyClasses " " }}"{{ end }}>
+    <script>(function(){try{var t=localStorage.getItem("theme");if(t==="light-theme"||t==="dark-theme"){document.body.classList.remove("light-theme","dark-theme");document.body.classList.add(t);}}catch(e){}})();</script>
     <div class="container">
       {{- if not $isPhotoPage -}}
         {{ partial "header.html" . }}

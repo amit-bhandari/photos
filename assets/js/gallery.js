@@ -170,7 +170,7 @@
           const portraitNorm = stripTrailingSlash(tabBar.dataset.portraitUrl || "/portraits");
           const pathNorm = stripTrailingSlash(window.location.pathname);
           const detected = fromState || (pathNorm === portraitNorm || pathNorm.startsWith(portraitNorm + "/") ? "portrait" : "landscape");
-          switchTab(detected, { updateHistory: false, persist: false });
+          switchTab(detected, { updateHistory: false, persist: true });
         });
       }
     }
@@ -271,10 +271,48 @@
     let vy = 0;
     let rafId = 0;
     let lastShownYear = "";
+    let hasExpandedPad = false;
     const mounted = new Map(); /* itemIndex -> HTMLElement */
     const noHoverQuery = window.matchMedia("(hover: none)");
     let expandedIdx = null;
     let lastPointerType = "";
+
+    const upgradeHexImage = (el, idx) => {
+      const item = items[idx];
+      if (!el || !item || !item.l || item.l === item.i) return;
+      const img = el.querySelector(".hex-shape img");
+      if (!img || img.dataset.upgraded === "1" || img.dataset.upgraded === "loading") return;
+      img.dataset.upgraded = "loading";
+      const hi = new Image();
+      hi.decoding = "async";
+      const apply = () => {
+        if (!img.isConnected) {
+          delete img.dataset.upgraded;
+          return;
+        }
+        img.dataset.upgraded = "1";
+        img.src = item.l;
+        if (hi.naturalWidth > 0 && hi.naturalHeight > 0) {
+          img.width = hi.naturalWidth;
+          img.height = hi.naturalHeight;
+        }
+      };
+      const reset = () => {
+        if (img.dataset.upgraded === "loading") {
+          delete img.dataset.upgraded;
+        }
+      };
+      hi.src = item.l;
+      if (typeof hi.decode === "function") {
+        hi.decode().then(apply, () => {
+          if (hi.complete && hi.naturalWidth > 0) apply();
+          else reset();
+        });
+      } else {
+        hi.addEventListener("load", apply, { once: true });
+        hi.addEventListener("error", reset, { once: true });
+      }
+    };
 
     const isTouchTap = () =>
       lastPointerType === "touch" ||
@@ -321,6 +359,7 @@
         collapseExpanded();
       }
       clearClosing(el);
+      upgradeHexImage(el, idx);
       updateHoverNudge(el, idx);
       el.classList.add("is-expanded");
       expandedIdx = idx;
@@ -434,6 +473,7 @@
 
       a.addEventListener("pointerenter", () => {
         clearClosing(a);
+        upgradeHexImage(a, idx);
         updateHoverNudge(a, idx);
       });
       a.addEventListener("pointerleave", (e) => {
@@ -443,6 +483,7 @@
       });
       a.addEventListener("focus", () => {
         clearClosing(a);
+        upgradeHexImage(a, idx);
         updateHoverNudge(a, idx);
       });
       a.addEventListener("blur", () => {
@@ -464,16 +505,10 @@
         }
         img.loading = "eager";
         img.decoding = "async";
-        img.fetchPriority = idx < 7 ? "high" : idx < 19 ? "auto" : "low";
+        img.fetchPriority = idx === 0 ? "high" : idx < 7 ? "auto" : "low";
         img.draggable = false;
         img.style.objectPosition = item.p || "center 25%";
-        const markLoaded = () => img.classList.add("is-loaded");
-        img.addEventListener("load", markLoaded, { once: true });
-        img.addEventListener("error", markLoaded, { once: true });
         img.src = item.i;
-        if (img.complete && img.naturalWidth > 0) {
-          img.classList.add("is-loaded");
-        }
         shape.appendChild(img);
       }
 
@@ -509,13 +544,14 @@
     const syncVirtualWindow = () => {
       if (vpWidth <= 0 || vpHeight <= 0 || worldCoords.length === 0) return;
 
-      const mountPad = step * 1.4;
+      const padX = hasExpandedPad ? step * 1.4 : hexW * 0.5 + 2;
+      const padY = hasExpandedPad ? step * 1.4 : hexH * 0.5 + 2;
       const unmountPad = step * 2.2;
 
-      const minMountX = camX - vpWidth * 0.5 - mountPad;
-      const maxMountX = camX + vpWidth * 0.5 + mountPad;
-      const minMountY = camY - vpHeight * 0.5 - mountPad;
-      const maxMountY = camY + vpHeight * 0.5 + mountPad;
+      const minMountX = camX - vpWidth * 0.5 - padX;
+      const maxMountX = camX + vpWidth * 0.5 + padX;
+      const minMountY = camY - vpHeight * 0.5 - padY;
+      const maxMountY = camY + vpHeight * 0.5 + padY;
 
       const minKeepX = camX - vpWidth * 0.5 - unmountPad;
       const maxKeepX = camX + vpWidth * 0.5 + unmountPad;
@@ -824,6 +860,7 @@
       const dist = Math.hypot(e.clientX - startClientX, e.clientY - startClientY);
       if (!isDragging && dist > 3) {
         isDragging = true;
+        hasExpandedPad = true;
         collapseExpanded();
         viewport.classList.add("is-dragging");
         if (document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("hex-item")) {
@@ -906,6 +943,7 @@
         const dy = e.deltaY * unit;
         if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
         e.preventDefault();
+        hasExpandedPad = true;
         collapseExpanded();
         if (rafId) {
           window.cancelAnimationFrame(rafId);
@@ -934,21 +972,25 @@
       const nudge = 24;
       if (e.key === "ArrowRight") {
         e.preventDefault();
+        hasExpandedPad = true;
         collapseExpanded();
         vx = nudge;
         startMomentum();
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
+        hasExpandedPad = true;
         collapseExpanded();
         vx = -nudge;
         startMomentum();
       } else if (e.key === "ArrowDown") {
         e.preventDefault();
+        hasExpandedPad = true;
         collapseExpanded();
         vy = nudge;
         startMomentum();
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
+        hasExpandedPad = true;
         collapseExpanded();
         vy = -nudge;
         startMomentum();
@@ -968,11 +1010,70 @@
       collapseExpanded();
     });
 
+    let idlePadScheduled = false;
+    let idlePadTimer = 0;
+    let idlePadRic = 0;
+    let idleLoadHandler = null;
+
+    const cancelIdlePadExpand = () => {
+      if (idleLoadHandler) {
+        window.removeEventListener("load", idleLoadHandler);
+        idleLoadHandler = null;
+      }
+      if (idlePadTimer) {
+        window.clearTimeout(idlePadTimer);
+        idlePadTimer = 0;
+      }
+      if (idlePadRic && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idlePadRic);
+        idlePadRic = 0;
+      }
+      idlePadScheduled = false;
+    };
+
+    const scheduleIdlePadExpand = () => {
+      if (hasExpandedPad || idlePadScheduled) return;
+      idlePadScheduled = true;
+      const expand = () => {
+        idlePadRic = 0;
+        idlePadScheduled = false;
+        if (hasExpandedPad || viewport.clientWidth <= 0 || viewport.clientHeight <= 0) return;
+        hasExpandedPad = true;
+        syncVirtualWindow();
+      };
+      const queueExpand = () => {
+        idleLoadHandler = null;
+        if (hasExpandedPad || viewport.clientWidth <= 0 || viewport.clientHeight <= 0) {
+          idlePadScheduled = false;
+          return;
+        }
+        idlePadTimer = window.setTimeout(() => {
+          idlePadTimer = 0;
+          if (hasExpandedPad || viewport.clientWidth <= 0 || viewport.clientHeight <= 0) {
+            idlePadScheduled = false;
+            return;
+          }
+          if ("requestIdleCallback" in window) {
+            idlePadRic = window.requestIdleCallback(expand, { timeout: 1000 });
+          } else {
+            expand();
+          }
+        }, 2500);
+      };
+      if (document.readyState === "complete") {
+        queueExpand();
+      } else {
+        idleLoadHandler = queueExpand;
+        window.addEventListener("load", queueExpand, { once: true });
+      }
+    };
+
     const ensureReady = () => {
       const stepChanged = readMetrics();
       if (vpWidth > 0 && vpHeight > 0) {
         if (stepChanged) repositionMounted();
         render();
+        scheduleIdlePadExpand();
         if (expandedIdx !== null) {
           const expandedEl = mounted.get(expandedIdx);
           if (expandedEl) updateHoverNudge(expandedEl, expandedIdx);
@@ -985,6 +1086,7 @@
         ensureReady();
         if (vpWidth <= 0) window.requestAnimationFrame(ensureReady);
       } else {
+        cancelIdlePadExpand();
         collapseExpanded();
         stopMotion();
       }

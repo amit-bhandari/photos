@@ -7,6 +7,7 @@
     {{- range $pages -}}
       {{- $p := . -}}
       {{- $img := partial "resolve-cover.html" (dict "page" $p "preset" "hive-thumb") -}}
+      {{- $imgLg := partial "resolve-cover.html" (dict "page" $p "preset" "hive-thumb-lg") -}}
       {{- $dateStr := "" -}}
       {{- $yearStr := "" -}}
       {{- with $p.Date -}}
@@ -19,6 +20,7 @@
         "y" $yearStr
         "u" $p.RelPermalink
         "i" $img.rel
+        "l" $imgLg.rel
         "w" $img.width
         "h" $img.height
         "p" ($p.Params.coverPosition | default "center 25%")

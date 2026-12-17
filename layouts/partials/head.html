@@ -1,22 +1,47 @@
+{{- $p := . -}}
+{{- $flags := "" -}}
+{{- $allPortraits := slice -}}
+{{- if reflect.IsMap . -}}
+  {{- $p = .page -}}
+  {{- $flags = .flags -}}
+  {{- $allPortraits = .allPortraits -}}
+{{- else -}}
+  {{- $flags = partial "page-flags.html" $p -}}
+  {{- $allPortraits = where site.RegularPages "Section" "portraits" -}}
+{{- end -}}
+{{- $portraitCount := len $allPortraits -}}
+{{- if and $flags.isHomePageOne (gt $portraitCount 0) -}}
+  {{- $landscapeURL := site.Home.RelPermalink -}}
+  {{- $portraitsPage := site.GetPage "/portraits" -}}
+  {{- $portraitURL := cond (ne $portraitsPage nil) $portraitsPage.RelPermalink ("portraits/" | relURL) -}}
+<script>(function(){try{if(window.self!==window.top)return;if(localStorage.getItem("preferredTab")!=="portrait")return;var strip=function(p){var s=p.replace(/\/index\.html$/,"").replace(/\/+$/,"");return s||"/";};if(strip(window.location.pathname)===strip({{ $landscapeURL | jsonify | safeJS }})){window.__navRedirect=true;window.location.replace({{ $portraitURL | jsonify | safeJS }}+window.location.search+window.location.hash);}}catch(e){}})();</script>
+{{- end -}}
 <meta http-equiv="content-type" content="text/html; charset=utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta
   name="description"
-  content="{{ if .IsHome }}{{ site.Params.Subtitle }}{{ else }}{{ with .Description }}{{ . }}{{ else }}{{ .Summary | plainify }}{{ end }}{{ end }}"
+  content="{{ if $p.IsHome }}{{ site.Params.Subtitle }}{{ else }}{{ with $p.Description }}{{ . }}{{ else }}{{ $p.Summary | plainify }}{{ end }}{{ end }}"
 />
 <meta
   name="keywords"
-  content="{{ with .Params.Keywords }}{{ delimit . ", " }}{{ else }}{{ site.Params.Keywords }}{{ end }}"
+  content="{{ with $p.Params.Keywords }}{{ delimit . ", " }}{{ else }}{{ site.Params.Keywords }}{{ end }}"
 />
 <meta name="robots" content="noodp" />
-<link rel="canonical" href="{{ .Permalink }}" />
+<link rel="canonical" href="{{ $p.Permalink }}" />
 
 {{- if site.Params.analytics.google.SiteVerificationTag }}
 <meta name="google-site-verification" content="{{ site.Params.analytics.google.SiteVerificationTag }}">
 {{- end }}
 
+{{- if and (eq $p.Kind "section") (eq $p.Section "portraits") (gt $portraitCount 0) -}}
+  {{- $firstThumb := partial "resolve-cover.html" (dict "page" (index $allPortraits 0) "preset" "hive-thumb") -}}
+  {{- if $firstThumb.rel }}
+<link rel="preload" as="image" href="{{ $firstThumb.rel }}" fetchpriority="high" />
+  {{- end -}}
+{{- end }}
+
 <!-- Theme CSS (inlined to avoid render-blocking round-trip) -->
-{{- $fonts := resources.Get "css/fonts.scss" | resources.ExecuteAsTemplate "css/fonts.generated.scss" . | css.Sass -}}
+{{- $fonts := resources.Get "css/fonts.scss" | resources.ExecuteAsTemplate "css/fonts.generated.scss" $p | css.Sass -}}
 {{- $sass := resources.Get "css/style.scss" | css.Sass -}}
 {{- $style := slice $fonts $sass | resources.Concat "css/bundle.css" | resources.Minify -}}
 <style>{{ $style.Content | safeCSS }}</style>
@@ -26,22 +51,58 @@
 <link rel="shortcut icon" href="{{ "img/favicon.png" | absURL }}" />
 
 <!-- Twitter Card -->
-{{- partial "twitter_cards.html" . -}}
+{{- partial "twitter_cards.html" $p -}}
 
 <!-- OG data -->
-{{ template "_internal/opengraph.html" . }}
+{{ template "_internal/opengraph.html" $p }}
 
 <!-- RSS | JSON -->
-{{ range .AlternativeOutputFormats -}}
-  {{ printf `<link rel="%s" type="%s" href="%s" title="%s" />` .Rel .MediaType.Type .RelPermalink $.Site.Title | safeHTML }}
+{{ range $p.AlternativeOutputFormats -}}
+  {{ printf `<link rel="%s" type="%s" href="%s" title="%s" />` .Rel .MediaType.Type .RelPermalink site.Title | safeHTML }}
 {{ end -}}
 
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XQ8JZJZRM6"></script>
+<!-- Google tag (gtag.js) — deferred until first interaction or post-load idle -->
 <script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-XQ8JZJZRM6');
+  (function(){
+    if (window.__navRedirect) return;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function(){window.dataLayer.push(arguments);};
+    window.gtag('js', new Date());
+    window.gtag('config', 'G-XQ8JZJZRM6', { page_location: window.location.href });
+    var loaded = false;
+    var timerId = 0;
+    var idleId = 0;
+    var events = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'wheel'];
+    function cleanup(){
+      for (var i = 0; i < events.length; i++) {
+        window.removeEventListener(events[i], loadGtag, true);
+      }
+      window.removeEventListener('load', onLoad);
+      if (timerId) { clearTimeout(timerId); timerId = 0; }
+      if (idleId && 'cancelIdleCallback' in window) { cancelIdleCallback(idleId); idleId = 0; }
+    }
+    function loadGtag(){
+      if (loaded) return;
+      loaded = true;
+      cleanup();
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-XQ8JZJZRM6';
+      document.head.appendChild(s);
+    }
+    function onLoad(){
+      timerId = setTimeout(function(){
+        timerId = 0;
+        if ('requestIdleCallback' in window) {
+          idleId = requestIdleCallback(loadGtag, { timeout: 1000 });
+        } else {
+          loadGtag();
+        }
+      }, 3500);
+    }
+    for (var i = 0; i < events.length; i++) {
+      window.addEventListener(events[i], loadGtag, { capture: true, passive: true });
+    }
+    window.addEventListener('load', onLoad);
+  })();
 </script>
