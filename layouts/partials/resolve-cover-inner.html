@@ -6,6 +6,8 @@
 {{- $preset := .preset | default "" -}}
 {{- $process := .process | default "resize 1600x webp q85" -}}
 {{- if eq $preset "hive-thumb" -}}
+  {{- $process = "resize 260x webp q74" -}}
+{{- else if eq $preset "hive-thumb-lg" -}}
   {{- $process = "resize 520x webp q76" -}}
 {{- else if eq $preset "social" -}}
   {{- $process = "resize 1200x jpeg q85" -}}
@@ -16,8 +18,8 @@
 {{- if eq $preset "portrait" -}}
   {{- $sizes = "(max-width: 684px) min(calc(100vw - 128px), 44vh), min(44vh, 460px)" -}}
 {{- else if eq $preset "landscape" -}}
-  {{- $sizes = "(max-width: 684px) calc(100vw - 128px), (max-width: 900px) min(calc(100vw - 160px), 500px), min(calc(100vw - 160px), 1120px)" -}}
   {{- $feedSizes = "(max-width: 684px) calc(100vw - 40px), (max-width: 900px) min(calc(100vw - 40px), 620px), min(calc(100vw - 40px), 1240px)" -}}
+  {{- $sizes = $feedSizes -}}
 {{- end -}}
 {{- $result := dict "rel" "" "abs" "" "width" 0 "height" 0 "srcset" "" "sizes" $sizes "feedSizes" $feedSizes "subtype" "" -}}
 
@@ -42,9 +44,9 @@
     {{- else if or (eq $preset "landscape") (eq $preset "portrait") -}}
       {{- $specs := cond (eq $preset "portrait")
         (slice (dict "w" 520 "q" 76) (dict "w" 800 "q" 80) (dict "w" 1200 "q" 82))
-        (slice (dict "w" 680 "q" 78) (dict "w" 1120 "q" 80) (dict "w" 1600 "q" 82))
+        (slice (dict "w" 440 "q" 76) (dict "w" 680 "q" 78) (dict "w" 800 "q" 79) (dict "w" 1120 "q" 80) (dict "w" 1240 "q" 80) (dict "w" 1600 "q" 82))
       -}}
-      {{- $defaultWidth := cond (eq $preset "portrait") 800 1120 -}}
+      {{- $defaultWidth := cond (eq $preset "portrait") 800 1240 -}}
       {{- $srcsetParts := slice -}}
       {{- $primary := "" -}}
       {{- $largest := "" -}}

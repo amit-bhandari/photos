@@ -386,12 +386,7 @@ body.light-theme .hive-viewport:not(.is-dragging):not(.is-panning) .hex-item.is-
     display: block;
     pointer-events: none;
     -webkit-user-drag: none;
-    opacity: 0;
-    transition: opacity 0.24s ease, transform 0.42s $morph-ease;
-
-    &.is-loaded {
-      opacity: 1;
-    }
+    transition: transform 0.42s $morph-ease;
   }
 }
 
