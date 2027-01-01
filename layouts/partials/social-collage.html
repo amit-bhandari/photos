@@ -1,0 +1,39 @@
+{{- /* Builds a seamless 1200x630 JPEG collage from up to 3 latest pages (zero borders/gaps)
+       for section social link previews, cached by partialCached by callers. */ -}}
+{{- $pages := .pages -}}
+{{- $name := .name | default "img/og-collage.jpg" -}}
+{{- $processable := slice "jpeg" "png" "gif" "webp" "tiff" "bmp" -}}
+{{- $sources := slice -}}
+{{- range $pages -}}
+  {{- if lt (len $sources) 3 -}}
+    {{- $cover := .Params.cover | default "" -}}
+    {{- if $cover -}}
+      {{- $res := .Resources.Get (strings.TrimPrefix "/" $cover) -}}
+      {{- if and $res (eq $res.ResourceType "image") (in $processable $res.MediaType.SubType) -}}
+        {{- $sources = $sources | append $res -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $count := len $sources -}}
+{{- $result := dict "rel" "" "abs" "" "width" 0 "height" 0 "subtype" "" -}}
+{{- if eq $count 1 -}}
+  {{- $out := (index $sources 0).Filter (slice images.AutoOrient (images.Process "fill 1200x630 jpeg q76 Smart")) -}}
+  {{- $out = $out | resources.Copy $name | resources.Fingerprint -}}
+  {{- $result = dict "rel" $out.RelPermalink "abs" $out.Permalink "width" $out.Width "height" $out.Height "subtype" $out.MediaType.SubType -}}
+{{- else if gt $count 1 -}}
+  {{- $tileW := div 1200 $count -}}
+  {{- $tileSpec := printf "fill %dx630 Smart" $tileW -}}
+  {{- $filters := slice images.AutoOrient (images.Process "fill 1200x630 Smart") -}}
+  {{- range $idx, $src := $sources -}}
+    {{- $tile := $src.Filter (slice images.AutoOrient (images.Process $tileSpec)) -}}
+    {{- $filters = $filters | append (images.Overlay $tile (mul $idx $tileW) 0) -}}
+  {{- end -}}
+  {{- $filters = $filters | append (images.Process "jpeg q76") -}}
+  {{- $out := (index $sources 0).Filter $filters -}}
+  {{- $out = $out | resources.Copy $name | resources.Fingerprint -}}
+  {{- $result = dict "rel" $out.RelPermalink "abs" $out.Permalink "width" $out.Width "height" $out.Height "subtype" $out.MediaType.SubType -}}
+{{- end -}}
+
+{{- return $result -}}

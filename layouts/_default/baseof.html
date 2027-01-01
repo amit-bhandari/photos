@@ -7,11 +7,7 @@
 <html lang="{{ site.Language.LanguageCode | default site.Language.Lang }}">
   <head>
     {{ block "title" . }}
-      <title>
-        {{ if .IsHome }}{{ site.Title }}{{ with site.Params.Subtitle }} —
-        {{ . }}{{ end }}{{ else }}{{ .Title }} ::
-        {{ site.Title }}{{ with site.Params.Subtitle }} — {{ . }}{{ end }}{{ end }}
-      </title>
+      <title>{{- if .IsHome -}}{{ site.Title }}{{ with site.Params.Subtitle }} — {{ . }}{{ end }}{{- else -}}{{ .Title }} :: {{ site.Title }}{{ with site.Params.Subtitle }} — {{ . }}{{ end }}{{- end -}}</title>
     {{ end }}
     {{ partial "head.html" (dict "page" . "flags" $flags "allPortraits" $allPortraits) }}
   </head>

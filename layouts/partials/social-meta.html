@@ -1,0 +1,102 @@
+{{- /* Unified Open Graph and Twitter Card metadata for mobile & desktop link previews. */ -}}
+{{- $p := .page -}}
+{{- $allPortraits := .allPortraits -}}
+{{- $siteName := site.Params.logo.logoText | default site.Title -}}
+{{- $siteDesc := site.Params.description | default "Photos by Amit Bhandari" -}}
+
+{{- /* Title */ -}}
+{{- $socialTitle := $p.Title | default $siteName -}}
+{{- if $p.IsHome -}}
+  {{- $socialTitle = $siteName -}}
+{{- else if and (eq $p.Kind "section") (eq $p.Section "portraits") -}}
+  {{- $socialTitle = printf "Portraits — %s" $siteName -}}
+{{- else if and (eq $p.Kind "section") (eq $p.Section site.Params.contentTypeName) -}}
+  {{- $socialTitle = printf "Landscape — %s" $siteName -}}
+{{- end -}}
+
+{{- /* Description */ -}}
+{{- $socialDesc := "" -}}
+{{- if $p.IsHome -}}
+  {{- $socialDesc = $siteDesc -}}
+{{- else if $p.Description -}}
+  {{- $socialDesc = $p.Description -}}
+{{- else if $p.IsPage -}}
+  {{- if eq $p.Section "portraits" -}}
+    {{- $socialDesc = "Portrait photography by Amit Bhandari" -}}
+  {{- else -}}
+    {{- $socialDesc = "Landscape photography by Amit Bhandari" -}}
+  {{- end -}}
+{{- else -}}
+  {{- $socialDesc = $siteDesc -}}
+{{- end -}}
+
+{{- /* Preview image (1200x630 JPEG):
+       - Individual photo page: its own cover (uniform 1200x630 Smart crop)
+       - /portraits/ section: seamless latest-3 portrait collage (1200x630)
+       - Homepage & other landscape/fallback views: latest landscape photo (1200x630) */ -}}
+{{- $img := dict "abs" "" "width" 0 "height" 0 "subtype" "" -}}
+{{- $imgAlt := $socialTitle -}}
+{{- if $p.Params.cover -}}
+  {{- $img = partial "resolve-cover.html" (dict "page" $p "preset" "social") -}}
+  {{- $imgAlt = $p.Title | default $siteName -}}
+{{- else if eq $p.Section "portraits" -}}
+  {{- if gt (len $allPortraits) 0 -}}
+    {{- $img = partialCached "social-collage.html" (dict "pages" $allPortraits "name" "img/og-portraits.jpg") "portraits-social-collage" -}}
+    {{- $imgAlt = "Latest portrait photographs by Amit Bhandari" -}}
+  {{- end -}}
+{{- else -}}
+  {{- $landscapePages := where site.RegularPages "Section" (site.Params.contentTypeName | default "posts") -}}
+  {{- if gt (len $landscapePages) 0 -}}
+    {{- $latest := index $landscapePages 0 -}}
+    {{- $img = partial "resolve-cover.html" (dict "page" $latest "preset" "social") -}}
+    {{- $imgAlt = printf "%s — %s" $latest.Title $siteName -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $ogType := cond $p.IsPage "article" "website" -}}
+{{- $imgMime := "" -}}
+{{- if $img.subtype -}}
+  {{- $imgMime = printf "image/%s" $img.subtype -}}
+{{- else if $img.abs -}}
+  {{- $imgMime = "image/jpeg" -}}
+{{- end -}}
+
+<meta name="description" content="{{ $socialDesc }}" />
+<meta property="og:url" content="{{ $p.Permalink }}" />
+<meta property="og:site_name" content="{{ $siteName }}" />
+<meta property="og:title" content="{{ $socialTitle }}" />
+<meta property="og:description" content="{{ $socialDesc }}" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:type" content="{{ $ogType }}" />
+{{- if $p.IsPage }}
+  {{- with $p.Section }}
+<meta property="article:section" content="{{ . }}" />
+  {{- end }}
+  {{- $iso8601 := "2006-01-02T15:04:05-07:00" }}
+  {{- with $p.PublishDate }}
+<meta property="article:published_time" content="{{ .Format $iso8601 }}" />
+  {{- end }}
+  {{- with $p.Lastmod }}
+<meta property="article:modified_time" content="{{ .Format $iso8601 }}" />
+  {{- end }}
+{{- end }}
+{{- if $img.abs }}
+<meta property="og:image" content="{{ $img.abs }}" />
+<meta property="og:image:secure_url" content="{{ $img.abs }}" />
+  {{- if $imgMime }}
+<meta property="og:image:type" content="{{ $imgMime }}" />
+  {{- end }}
+  {{- if and (gt $img.width 0) (gt $img.height 0) }}
+<meta property="og:image:width" content="{{ $img.width }}" />
+<meta property="og:image:height" content="{{ $img.height }}" />
+  {{- end }}
+<meta property="og:image:alt" content="{{ $imgAlt }}" />
+{{- end }}
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site" content="@_amit_bhandari" />
+<meta name="twitter:title" content="{{ $socialTitle }}" />
+<meta name="twitter:description" content="{{ $socialDesc }}" />
+{{- if $img.abs }}
+<meta name="twitter:image" content="{{ $img.abs }}" />
+<meta name="twitter:image:alt" content="{{ $imgAlt }}" />
+{{- end }}

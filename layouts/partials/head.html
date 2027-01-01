@@ -10,28 +10,48 @@
   {{- $allPortraits = where site.RegularPages "Section" "portraits" -}}
 {{- end -}}
 {{- $portraitCount := len $allPortraits -}}
+<meta http-equiv="content-type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+{{- $keywords := "" -}}
+{{- with $p.Params.Keywords -}}
+  {{- $keywords = delimit . ", " -}}
+{{- else -}}
+  {{- with site.Params.Keywords -}}
+    {{- $keywords = . -}}
+  {{- end -}}
+{{- end -}}
+{{- if $keywords }}
+<meta name="keywords" content="{{ $keywords }}" />
+{{- end }}
+<meta name="robots" content="noodp" />
+<meta name="theme-color" content="#252627" />
+<link rel="canonical" href="{{ $p.Permalink }}" />
+
+{{- if site.Params.analytics.google.SiteVerificationTag }}
+<meta name="google-site-verification" content="{{ site.Params.analytics.google.SiteVerificationTag }}" />
+{{- end }}
+
+<!-- Social / Open Graph / Twitter Card -->
+{{- partial "social-meta.html" (dict "page" $p "allPortraits" $allPortraits) -}}
+
+<!-- Icons & Manifest -->
+<link rel="icon" href="{{ "img/favicon.ico" | absURL }}" sizes="any" />
+<link rel="icon" type="image/png" sizes="32x32" href="{{ "img/favicon-32x32.png" | absURL }}" />
+<link rel="icon" type="image/png" sizes="16x16" href="{{ "img/favicon-16x16.png" | absURL }}" />
+<link rel="apple-touch-icon" sizes="180x180" href="{{ "img/apple-touch-icon.png" | absURL }}" />
+<link rel="manifest" href="{{ "img/site.webmanifest" | absURL }}" />
+
+<!-- RSS | JSON -->
+{{ range $p.AlternativeOutputFormats -}}
+  {{ printf `<link rel="%s" type="%s" href="%s" title="%s" />` .Rel .MediaType.Type .RelPermalink site.Title | safeHTML }}
+{{ end -}}
+
 {{- if and $flags.isHomePageOne (gt $portraitCount 0) -}}
   {{- $landscapeURL := site.Home.RelPermalink -}}
   {{- $portraitsPage := site.GetPage "/portraits" -}}
   {{- $portraitURL := cond (ne $portraitsPage nil) $portraitsPage.RelPermalink ("portraits/" | relURL) -}}
 <script>(function(){try{if(window.self!==window.top)return;if(localStorage.getItem("preferredTab")!=="portrait")return;var strip=function(p){var s=p.replace(/\/index\.html$/,"").replace(/\/+$/,"");return s||"/";};if(strip(window.location.pathname)===strip({{ $landscapeURL | jsonify | safeJS }})){window.__navRedirect=true;window.location.replace({{ $portraitURL | jsonify | safeJS }}+window.location.search+window.location.hash);}}catch(e){}})();</script>
 {{- end -}}
-<meta http-equiv="content-type" content="text/html; charset=utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta
-  name="description"
-  content="{{ if $p.IsHome }}{{ site.Params.Subtitle }}{{ else }}{{ with $p.Description }}{{ . }}{{ else }}{{ $p.Summary | plainify }}{{ end }}{{ end }}"
-/>
-<meta
-  name="keywords"
-  content="{{ with $p.Params.Keywords }}{{ delimit . ", " }}{{ else }}{{ site.Params.Keywords }}{{ end }}"
-/>
-<meta name="robots" content="noodp" />
-<link rel="canonical" href="{{ $p.Permalink }}" />
-
-{{- if site.Params.analytics.google.SiteVerificationTag }}
-<meta name="google-site-verification" content="{{ site.Params.analytics.google.SiteVerificationTag }}">
-{{- end }}
 
 {{- if and (eq $p.Kind "section") (eq $p.Section "portraits") (gt $portraitCount 0) -}}
   {{- $firstThumb := partial "resolve-cover.html" (dict "page" (index $allPortraits 0) "preset" "hive-thumb") -}}
@@ -45,21 +65,6 @@
 {{- $sass := resources.Get "css/style.scss" | css.Sass -}}
 {{- $style := slice $fonts $sass | resources.Concat "css/bundle.css" | resources.Minify -}}
 <style>{{ $style.Content | safeCSS }}</style>
-
-<!-- Icons -->
-<link rel="apple-touch-icon-precomposed" sizes="144x144" href="{{ "img/apple-touch-icon-144-precomposed.png" | absURL }}" />
-<link rel="shortcut icon" href="{{ "img/favicon.png" | absURL }}" />
-
-<!-- Twitter Card -->
-{{- partial "twitter_cards.html" $p -}}
-
-<!-- OG data -->
-{{ template "_internal/opengraph.html" $p }}
-
-<!-- RSS | JSON -->
-{{ range $p.AlternativeOutputFormats -}}
-  {{ printf `<link rel="%s" type="%s" href="%s" title="%s" />` .Rel .MediaType.Type .RelPermalink site.Title | safeHTML }}
-{{ end -}}
 
 <!-- Google tag (gtag.js) — deferred until first interaction or post-load idle -->
 <script>
