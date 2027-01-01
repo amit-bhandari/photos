@@ -1,14 +1,15 @@
 {{ define "main" }}
   {{- $allPortraits := where site.RegularPages "Section" "portraits" -}}
-  {{- $homePager := partial "home-paginator.html" site.Home -}}
+  {{- $feed := partial "landscape-feed-query.html" . -}}
+  {{- $landscapePages := first $feed.pageSize $feed.posts -}}
   {{- $landscapeMore := "" -}}
-  {{- if $homePager.HasNext -}}
-    {{- $landscapeMore = $homePager.Next.URL -}}
+  {{- if gt (len $feed.posts) $feed.pageSize -}}
+    {{- $landscapeMore = printf "%spage/2/" site.Home.RelPermalink -}}
   {{- end -}}
 
   <div class="tab-panels" data-tab-panels>
     <div class="tab-panel" id="panel-landscape" role="tabpanel" aria-labelledby="tab-landscape" data-panel="landscape" hidden>
-      {{ partial "landscape-feed.html" (dict "context" . "pages" $homePager.Pages "paginator" nil "moreURL" $landscapeMore "isVisible" false) }}
+      {{ partial "landscape-feed.html" (dict "context" . "pages" $landscapePages "paginator" nil "moreURL" $landscapeMore "isVisible" false) }}
     </div>
     <div class="tab-panel" id="panel-portrait" role="tabpanel" aria-labelledby="tab-portrait" data-panel="portrait">
       {{ partial "portrait-honeycomb.html" (dict "pages" $allPortraits) }}

@@ -1,0 +1,8 @@
+{{- /* Canonical landscape posts list and page size shared by home pagination and portraits/list.html.
+       Never call site.Home.Paginate from another page template: Hugo mutates a page's paginator
+       during concurrent rendering, which causes cross-page callers to see a stale/later page. */ -}}
+{{- $raw := trim (site.Params.contentTypeName | default "") " " -}}
+{{- $contentTypeName := cond (ne $raw "") $raw "posts" -}}
+{{- $posts := where site.RegularPages "Type" $contentTypeName -}}
+{{- $pageSize := 10 -}}
+{{- return (dict "posts" $posts "pageSize" $pageSize) -}}
