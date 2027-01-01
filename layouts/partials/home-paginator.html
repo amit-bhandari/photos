@@ -1,4 +1,3 @@
-{{- /* Canonical paginator for the home landscape feed so baseof.html and portraits/list.html share one query. */ -}}
-{{- $raw := trim (site.Params.contentTypeName | default "") " " -}}
-{{- $contentTypeName := cond (ne $raw "") $raw "posts" -}}
-{{- return (.Paginate (where site.RegularPages "Type" $contentTypeName)) -}}
+{{- /* Canonical paginator for the home landscape feed. Call only with the Home page context. */ -}}
+{{- $feed := partial "landscape-feed-query.html" . -}}
+{{- return (.Paginate $feed.posts $feed.pageSize) -}}
