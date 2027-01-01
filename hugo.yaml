@@ -15,6 +15,7 @@ caches:
     dir: ":cacheDir/assets"
 params:
   contentTypeName: "posts"
+  description: "Landscape & portrait photography by Amit Bhandari"
   defaultTheme: "dark"
   showMenuItems: 2
   showReadingTime: false

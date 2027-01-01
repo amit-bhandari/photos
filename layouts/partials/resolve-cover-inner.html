@@ -10,7 +10,7 @@
 {{- else if eq $preset "hive-thumb-lg" -}}
   {{- $process = "resize 520x webp q76" -}}
 {{- else if eq $preset "social" -}}
-  {{- $process = "resize 1200x jpeg q85" -}}
+  {{- $process = "fill 1200x630 jpeg q72 Smart" -}}
 {{- end -}}
 {{- $cover := $p.Params.cover | default "" -}}
 {{- $sizes := "" -}}
